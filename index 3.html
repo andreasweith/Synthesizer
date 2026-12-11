@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Synthesizer</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Synthesizer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#d6d2c8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+/* VOICE: freundliches Lehrmittel, klar und werkstattnah
+   IDEA: Physik-Experimentiergerät mit farbcodierten Baugruppen, Signal fließt von links nach rechts
+   PICTURE: das Bedienfeld selbst, darunter die Tastatur
+   COLOUR and TYPE: helles Aluminium, je Baugruppe eine Signalfarbe; Archivo schmal für Beschriftungen
+   LAYOUT: Kopfzeile, Bedienfeld, Erklärleiste, Tastatur; auf dem Telefon umbrechend */
+:root{color-scheme:light dark;
+--bg:light-dark(#d6d2c8,#121417);--panel:light-dark(#f4f2ed,#23262b);--ink:light-dark(#1b1e22,#ecebe6);
+--mute:light-dark(#62666c,#9da2a8);--line:light-dark(#d9d5cc,#33373d);--knob:light-dark(#2b2e33,#0f1012);
+--knobhi:light-dark(#4a4e55,#3a3e45);--track:light-dark(#d3cfc6,#3a3e45);--key:light-dark(#fbfaf7,#e9e7e1);
+--keyb:light-dark(#1d1f23,#0c0d0f);--on:#f26b3a;--accent:#f26b3a;--cw:clamp(62px,calc((100vw - 196px) / 13),94px);--k:calc(var(--cw) * .74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{height:100dvh}
+body>*{flex:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
+h1{font-size:24px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+h1 small{display:block;font-size:13px;font-weight:500;color:var(--mute);font-stretch:85%}
+.sp{flex:1}
+.btn{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px;font-stretch:90%;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+select.btn{padding-right:10px}
+.chip{font-size:13px;font-stretch:85%;color:var(--mute);padding:6px 10px;border-radius:14px;border:1px dashed var(--line);cursor:help}
+.chip.ok{color:#13897a;border-style:solid;border-color:#13897a}
+#panel{display:flex;gap:8px;padding:0 8px 8px;justify-content:center;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:8px}.col .m-amp{flex:1}
+.mod{--c:#7a7f87;background:var(--panel);border-radius:10px;padding:6px 8px 8px;border-top:5px solid var(--c);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.mod h2{margin:0 2px 4px;font-size:13px;font-weight:800;font-stretch:85%;color:var(--c);display:flex;justify-content:space-between;gap:8px}
+.mod h2 span{color:var(--mute);font-weight:500}
+.m-osc{--c:#e0662f}.m-mix{--c:#c99700}.m-flt{--c:#13897a}.m-amp{--c:#3f6fd1}.m-out{--c:#d23c4f}
+.grid{display:grid;grid-template-columns:repeat(var(--n,3),var(--cw));grid-auto-rows:calc(var(--k) + 24px);gap:0 4px;align-items:center;justify-items:center}
+.ctl{display:flex;flex-direction:column;align-items:center;width:var(--cw);padding:0;border:0;background:none;cursor:pointer}
+.lbl{font-size:clamp(13px,calc(var(--cw) * .18),15px);font-stretch:78%;line-height:1.1;text-align:center;color:var(--ink);margin-top:3px;white-space:nowrap}
+.knob{width:var(--k);height:var(--k);touch-action:none;cursor:ns-resize;display:block}
+.knob svg{width:100%;height:100%;display:block;overflow:visible}
+.knob .tr{stroke:var(--track)}.knob .va{stroke:var(--c)}.knob .pt{stroke:var(--c)}
+.cyc{height:var(--k);width:calc(var(--k) + 8px);border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1a1c20);display:grid;place-items:center;font-weight:800;font-size:clamp(17px,calc(var(--cw) * .25),22px);font-stretch:85%}
+.cyc svg{width:38px;height:20px;stroke:var(--c);fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.sw .cyc{font-size:12px;font-weight:600;color:var(--mute)}
+.led{width:16px;height:16px;border-radius:50%;background:var(--track);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.sw[aria-pressed=true] .led{background:var(--c);box-shadow:0 0 10px var(--c)}
+.ref{grid-row:span 1;font-size:13px;font-stretch:80%;line-height:1.2;color:var(--mute);text-align:center;padding:4px;border:1px dashed var(--line);border-radius:8px;width:calc(var(--cw) - 4px)}
+.fig{position:relative;grid-column:span 2;width:100%;height:calc(100% - 6px);border-radius:8px;background:light-dark(#10302c,#0b1412);overflow:hidden;cursor:help}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#info{position:absolute;z-index:5;top:0;left:8px;right:8px;pointer-events:none;background:color-mix(in srgb,var(--panel) 80%,transparent);box-shadow:0 4px 18px rgba(0,0,0,.18);border-radius:10px;padding:8px 14px;display:flex;gap:14px;align-items:center;min-height:66px;border-left:5px solid var(--accent)}
+#info .tx{flex:2}
+#info b{font-size:16px;font-weight:800;display:block;line-height:1.2}
+#info p{margin:2px 0 0;font-size:15px;line-height:1.4;max-width:70ch}
+#info .try{flex:1;font-size:15px;line-height:1.4;color:var(--mute)}
+#info .try strong{color:var(--accent);display:block;font-size:13px}
+#tnav{pointer-events:auto;display:none;gap:6px;flex-wrap:wrap;align-items:center}
+body.tour #tnav{display:flex}
+#tnav .n{font-size:13px;color:var(--mute);width:100%}
+body.nohelp:not(.tour) #info{display:none}
+.spot{outline:3px solid var(--accent);outline-offset:3px;border-radius:10px;animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.spot{animation:none}}
+#kbd{position:relative;display:flex;gap:8px;padding:0 8px max(10px,env(safe-area-inset-bottom));flex:1 1 auto;min-height:190px}
+.wheels{display:flex;gap:12px;align-items:stretch}
+.wh{display:flex;flex-direction:column;align-items:center;width:58px}
+.wheel{flex:1;width:46px;border-radius:8px;background:repeating-linear-gradient(180deg,var(--knobhi) 0 3px,var(--knob) 3px 7px);position:relative;touch-action:none;cursor:ns-resize;box-shadow:inset 0 0 0 2px var(--line)}
+.wheel i{position:absolute;left:3px;right:3px;height:12px;border-radius:4px;background:var(--accent);transform:translateY(-50%)}
+.octs{display:flex;flex-direction:column;gap:8px;justify-content:center;width:62px}
+.octs .btn{padding:0;width:62px;font-size:22px}
+.octs .sz{font-size:13px;font-stretch:80%;line-height:1.1;padding:6px 2px}
+.octs span{font-size:13px;text-align:center;font-stretch:80%;color:var(--mute)}
+#keys,#qkeys{flex:1;position:relative;display:flex;touch-action:none;border-radius:0 0 8px 8px;overflow:hidden;background:var(--keyb);padding:0 1px}
+.key{position:relative}
+.wk{flex:1;background:var(--key);border:1px solid #9a968d;border-top:0;border-radius:0 0 6px 6px;margin:0 1px 0 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:14px;font-weight:600;color:#a29e95}
+.wk.c{color:#5d5a53}
+.bk{position:absolute;top:0;height:62%;background:linear-gradient(#2d3035,#111);border-radius:0 0 4px 4px;z-index:2;border:1px solid #000}
+.key.on.wk{background:#ffd9c9}.key.on.bk{background:var(--accent)}
+#bub{position:fixed;pointer-events:none;z-index:20}
+.bb{position:fixed;transform:translate(-50%,-100%);background:var(--ink);color:var(--panel);padding:6px 12px;border-radius:10px;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);text-align:center;line-height:1.15}
+.bb small{display:block;font-size:13px;font-weight:500;opacity:.8}
+#start{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:20px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#start .card{background:var(--panel);border-radius:16px;padding:24px;max-width:440px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+#start h2{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:800}
+#start p{margin:8px 0;color:var(--mute);font-size:15px}
+#start .card{max-width:860px;padding:32px}
+#start h2{font-size:44px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 14px}
+.pick{border:2px solid var(--line);background:light-dark(#fff,#1a1c20);border-radius:14px;padding:26px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;border-top:6px solid var(--accent)}
+.pick[data-pick=q]{border-top-color:#b5651d}
+.pick b{font-size:26px;font-weight:800;line-height:1.1}
+.pick span{font-size:15px;color:var(--mute)}
+.pick:active{transform:scale(.98)}
+#start p.fine{font-size:13px}
+#start.off{display:none}
+@media (max-width:1150px){h1 small,.kbset .kl{display:none}.swap{padding:6px 10px}}
+#rot{display:none;position:fixed;inset:0;z-index:40;background:var(--bg);place-items:center;text-align:center;font-size:20px;font-weight:700;padding:30px}
+@media (orientation:portrait){#rot{display:grid}}
+.back{width:48px;padding:0;font-size:24px;line-height:1}
+.swap{font-size:14px;font-weight:700;font-stretch:85%;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);white-space:nowrap;letter-spacing:0}
+.kbset{display:flex;align-items:center;gap:4px;padding:0 2px 0 12px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+.kbset .kl{font-size:13px;font-weight:700;font-stretch:85%;color:var(--mute);margin-right:2px}
+.kbset .btn{min-width:44px;padding:0 12px;font-size:18px}.kbset #szBtn{font-size:15px}
+#oLbl{min-width:30px;text-align:center;font-weight:700;font-size:15px}
+body.ondes #kbset{display:none}
+.m-kb{--c:#7a7f87}
+#tourBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+body.ondes #panel,body.ondes #kbd,body:not(.ondes) #qpanel,body:not(.ondes) #qplay{display:none}
+#qpanel{display:flex;gap:8px;padding:0 8px 8px;justify-content:center;align-items:stretch}
+.m-reg{--c:#b5651d}.m-dif{--c:#7a55b0}.m-spl{--c:#13897a}
+#qplay{position:relative;display:flex;gap:8px;padding:0 8px max(10px,env(safe-area-inset-bottom));flex:1 1 auto;min-height:240px}
+.qint{width:96px;display:flex;flex-direction:column;align-items:center}
+.qpad{flex:1;width:100%;border-radius:12px;background:light-dark(#e6e1d6,#2a2d33);box-shadow:inset 0 0 0 2px var(--line);position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}
+.qpad i{position:absolute;left:0;right:0;top:0;height:0;background:linear-gradient(#ffb38f,var(--accent))}
+.qpad span{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;font-size:20px}
+.qsurf{flex:1;display:flex;flex-direction:column;gap:8px}
+#ribbon{height:clamp(84px,13vh,120px);flex:none;position:relative;border-radius:10px;background:linear-gradient(#3b2a1b,#1d140c);touch-action:none;overflow:hidden;cursor:ew-resize}
+#ribbon .wire{position:absolute;left:0;right:0;top:24%;height:2px;background:#c9a77c}
+#ticks .tk{position:absolute;bottom:0;width:2px;margin-left:-1px;height:22%;background:rgba(255,230,200,.35)}
+#ticks .tk.w{height:40%;background:rgba(255,230,200,.7)}
+#ticks em{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);font-style:normal;font-size:13px;font-weight:700;color:#f3dcc0}
+#ring{position:absolute;top:24%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:5px solid #d9b27e;background:rgba(0,0,0,.25)}
+#ribbon.on #ring{border-color:var(--accent);box-shadow:0 0 16px var(--accent)}
+body.dx #panel,body:not(.dx) #dpanel{display:none}
+#dpanel{display:flex;gap:8px;padding:0 8px 8px;justify-content:center;align-items:stretch}
+.m-alg{--c:#3f6fd1}.m-op{--c:#13897a}.m-lfo{--c:#c99700}.m-83{--c:#7a7f87}
+.algw{display:flex;gap:6px}
+#dDiag{width:calc(var(--cw) * 3.3);height:calc((var(--k) + 24px) * 4);display:block;cursor:pointer}
+#dDiag .ln{stroke:var(--mute);stroke-width:2;fill:none}#dDiag .ln.out{stroke:var(--ink)}#dDiag .ln.fb{stroke:#d23c4f}
+#dDiag .bx{fill:light-dark(#fff,#1a1c20);stroke:var(--mute);stroke-width:2}#dDiag .car .bx{stroke:var(--accent);stroke-width:3}
+#dDiag .lv{fill:color-mix(in srgb,var(--c) 30%,transparent)}#dDiag .car .lv{fill:color-mix(in srgb,var(--accent) 30%,transparent)}
+#dDiag .sel .bx{fill:var(--ink)}#dDiag .sel .nm{fill:var(--panel)}
+#dDiag .nm{font:800 17px Archivo,sans-serif;text-anchor:middle;fill:var(--ink)}
+.dl{font:500 13px Archivo,sans-serif;fill:var(--mute);text-anchor:middle}
+.egw{grid-column:span 6;width:100%;height:100%;padding:4px 2px}
+#dEG{width:100%;height:100%;display:block;background:light-dark(#fff,#1a1c20);border-radius:8px;border:1px solid var(--line)}
+#dEG .eg{fill:none;stroke:var(--c);stroke-width:3;stroke-linejoin:round}#dEG .egp{fill:var(--c)}#dEG .rel{stroke:var(--line);stroke-width:2;stroke-dasharray:4 4}
+#dpanel.v83 .m-alg,#dpanel.v83 .m-op,#dpanel.v83 .m-lfo,#dpanel:not(.v83) .m-83{display:none}
+.w83{display:flex;gap:18px;align-items:center;padding:8px 4px}
+.lcdw{display:flex;flex-direction:column;gap:12px}
+.lcd{margin:0;font:600 22px/1.35 ui-monospace,Menlo,monospace;background:#a3b48c;color:#1c2812;padding:12px 16px;border-radius:6px;white-space:pre;width:calc(16ch + 32px);box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.dsl{display:flex;gap:8px;align-items:center}.dsl input{flex:1;height:44px;accent-color:var(--accent)}.dsl .btn{width:52px;padding:0}
+.b83{display:grid;grid-template-columns:repeat(8,minmax(0,70px));gap:6px}
+.b83 button{height:62px;border-radius:6px;border:1px solid var(--line);background:light-dark(#ebe8e1,#30343a);font-size:13px;font-stretch:80%;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;cursor:pointer;hyphens:manual}
+.b83 button b{font-size:16px}.b83 button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.picks{grid-template-columns:repeat(3,1fr)!important}.pick[data-pick=d]{border-top-color:#3f6fd1}
+body:not(.dx) .dxs,body.dx #preset{display:none}
+#dvSeg button{min-height:44px;font-size:15px}
+#y83{font-weight:800;letter-spacing:.02em}#y83[aria-pressed=true]{background:#a3b48c;border-color:#7d8f66;color:#1c2812}
+.memg.store button{outline:3px dashed var(--accent);outline-offset:-4px}
+#memFac.warn{background:#d23c4f;border-color:#d23c4f;color:#fff}
+#st83[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#dpanel{--cw:clamp(54px,calc((100vw - 230px) / 14.6),88px)}
+.m-lfo .sub{grid-column:span 2;font-size:13px;font-weight:700;color:var(--c);line-height:1.15;text-align:center}
+.m-mem{--c:#7a55b0;flex:1;max-width:1320px}
+#dpanel.vmem:not(.v83) .m-alg,#dpanel.vmem:not(.v83) .m-op,#dpanel.vmem:not(.v83) .m-lfo,#dpanel:not(.vmem) .m-mem,#dpanel.v83 .m-mem{display:none}
+.memtop{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.memtop .sp{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:light-dark(#fff,#1a1c20)}
+.seg button{min-height:42px;padding:0 14px;border:0;background:transparent;font-weight:700;font-size:14px;cursor:pointer;color:inherit}
+.seg button.on{background:var(--ink);color:var(--panel)}.seg button:disabled{opacity:.35;cursor:default}
+.memg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.memg button{min-height:calc((var(--k) + 24px) * .78);border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1a1c20);font-size:14px;font-weight:700;font-stretch:80%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:2px;color:inherit}
+.memg button b{font-size:13px;color:var(--mute)}.memg button.on{background:var(--c);color:#fff;border-color:var(--c)}.memg button.on b{color:#fff}
+.c83{display:flex;flex-direction:column;gap:8px;flex:1}.r83{display:flex;gap:8px;flex-wrap:wrap}.r83 .sp{flex:1}.r83 .seg button{min-height:38px;font-size:13px;padding:0 10px}
+#b83.p32{grid-template-columns:repeat(16,minmax(0,44px))}#b83.p32 button{height:54px}
+#dpanel.p83 .dsl{visibility:hidden}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn back" id="back" aria-label="Zurück zur Auswahl">←</button><h1 id="iName">Minimoog</h1>
+  <span class="sp"></span>
+  <div class="kbset" id="kbset"><span class="kl">Tastatur</span><button class="btn" id="szBtn" data-help="size">20 mm</button><button class="btn" id="oDn" data-help="oct" aria-label="Oktave tiefer">−</button><span id="oLbl" data-help="oct">C3</span><button class="btn" id="oUp" data-help="oct" aria-label="Oktave höher">+</button></div>
+  <span class="sp"></span>
+  <button class="btn" id="tourBtn" aria-pressed="false">Rundgang</button>
+  <button class="btn" id="helpBtn" aria-pressed="true">Erklärungen</button>
+  <select class="btn" id="preset" aria-label="Klangvorschläge"></select>
+  <div class="seg dxs" id="dvSeg" data-help="dview"><button data-v="mem">Klänge</button><button data-v="edit">Bearbeiten</button></div>
+  <button class="btn dxs" id="y83" aria-pressed="false" data-help="d83" data-tour="d83">1983</button>
+  <span class="chip" id="midi" data-help="midi">MIDI …</span>
+</header>
+<main id="panel"></main>
+<main id="dpanel"></main>
+<section id="kbd">
+  <section id="info" aria-live="polite">
+  <div class="tx"><b id="iT"></b><p id="iX"></p></div>
+  <div class="try" id="iTry"></div>
+  <div id="tnav"><span class="n" id="tN"></span><button class="btn" id="tPrev">Zurück</button><button class="btn pri" id="tNext">Weiter</button><button class="btn" id="tEnd">Beenden</button></div>
+</section>
+  <div class="wheels">
+    <div class="wh" data-help="bend" data-tour="wheels"><div class="wheel" data-w="bend"><i></i></div><span class="lbl">Tonhöhe</span></div>
+    <div class="wh" data-help="modw" data-tour="wheels modw"><div class="wheel" data-w="modw"><i></i></div><span class="lbl">Mod-Rad</span></div>
+  </div>
+  <div id="keys" data-tour="kbd"></div>
+</section>
+<main id="qpanel"></main>
+<section id="qplay">
+  <div class="qint" data-tour="qint" data-once="qInt"><div class="qpad" id="qpad"><i></i><span id="qlvl">–</span></div><span class="lbl">Intensität</span></div>
+  <div class="qsurf"><div id="qkeys" data-tour="qkeys" data-once="qKeys"></div><div id="ribbon" data-tour="qrib" data-once="qRib"><div class="wire"></div><div id="ticks"></div><div id="ring"></div></div></div>
+</section>
+<div id="start"><div class="card">
+  <h2>Synthesizer</h2>
+  <p>Drei elektronische Instrumente zum Ausprobieren und Verstehen. Wähle eines aus.</p>
+  <div class="picks">
+    <button class="pick" data-pick="s"><b>Minimoog</b><span>Analoger Synthesizer, 1970</span></button>
+    <button class="pick" data-pick="q"><b>Ondes Martenot</b><span>Elektronisches Instrument, 1928</span></button>
+    <button class="pick" data-pick="d"><b>DX7</b><span>FM-Synthesizer, 1983</span></button>
+  </div>
+  <p>Kein Ton? Am iPad den Stummschalter und die Lautstärke prüfen.</p>
+  <p class="fine">Lernmodelle nach historischen Vorbildern, keine Originalgeräte. Minimoog ist eine Marke von Moog Music, DX7 eine Marke von Yamaha.</p>
+</div></div>
+<div id="bub"></div>
+<div id="rot">Bitte das iPad quer halten.</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const de=(n,d=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(n,d=0)=>{const r=+n.toFixed(d);return (r>0?'+':r<0?'−':'')+de(Math.abs(r),d)};
+const tm=v=>.002+v*v*10, gt=v=>.005+v*v*3, lo=v=>3*Math.pow(2,(v*2-1)*3);
+const ft=s=>s<1?de(s*1000)+' ms':de(s,1)+' s';
+const fhz=f=>f<1000?de(f)+' Hz':de(f/1000,1)+' kHz';
+const z10=v=>de(v*10,1);
+const W5=['tri','saw','sq','pw','pn'],WN={tri:'Dreieck',saw:'Sägezahn',sq:'Rechteck',pw:'Puls breit',pn:'Puls schmal'};
+const WP={tri:'M2 18L10 2L20 18L30 2L38 12',saw:'M2 18L18 2V18L34 2V18',sq:'M2 18V2H11V18H20V2H29V18H38',pw:'M2 18V2H7V18H20V2H25V18H38',pn:'M2 18V2H4V18H20V2H22V18H38'};
+const R5=['32′','16′','8′','4′','2′'],R6=['LO',...R5],KT=['Aus','⅓','⅔','Voll'];
+const semi=v=>sg((v*2-1)*7,2)+' Halbtöne';
+const P={
+ tune:{t:'k',l:'Stimmung',d:.5,bi:1,f:v=>sg((v*2-1)*100)+' Cent'},
+ glide:{t:'k',l:'Glide-Zeit',d:.3,f:v=>ft(gt(v))},
+ modMix:{t:'k',l:'Mod-Quelle',d:0,f:v=>v<.02?'Osz 3':v>.98?'Rauschen':de((1-v)*100)+' % Osz 3'},
+ glideOn:{t:'s',l:'Glide an',d:0},
+ oscMod:{t:'s',l:'Mod: Ton',d:0},
+ filtMod:{t:'s',l:'Mod: Filter',d:0},
+ o1range:{t:'c',l:'Lage 1',o:R5,d:2},o1wave:{t:'w',l:'Welle 1',o:W5,d:1},
+ o2range:{t:'c',l:'Lage 2',o:R5,d:2},o2det:{t:'k',l:'Frequenz 2',d:.5,bi:1,f:semi},o2wave:{t:'w',l:'Welle 2',o:W5,d:1},
+ o3range:{t:'c',l:'Lage 3',o:R6,d:3},o3det:{t:'k',l:'Frequenz 3',d:.5,bi:1,f:v=>V.o3range===0?de(lo(v),1)+' Hz':semi(v)},o3wave:{t:'w',l:'Welle 3',o:W5,d:0},
+ o3kb:{t:'s',l:'Osz 3 Tasten',d:1},
+ m1:{t:'k',l:'Osz 1',d:.8,f:z10},m1on:{t:'s',l:'Ein',d:1},
+ m2:{t:'k',l:'Osz 2',d:.6,f:z10},m2on:{t:'s',l:'Ein',d:1},
+ m3:{t:'k',l:'Osz 3',d:.5,f:z10},m3on:{t:'s',l:'Ein',d:0},
+ mn:{t:'k',l:'Rauschen',d:.4,f:z10},mnon:{t:'s',l:'Ein',d:0},
+ cutoff:{t:'k',l:'Cutoff',d:.6,f:v=>fhz(20*Math.pow(2,v*10))},
+ emph:{t:'k',l:'Resonanz',d:.2,f:z10},
+ contour:{t:'k',l:'Kontur',d:.45,f:v=>de(v*6,1)+' Oktaven'},
+ fA:{t:'k',l:'Attack',d:.05,f:v=>ft(tm(v))},fD:{t:'k',l:'Decay',d:.3,f:v=>ft(tm(v))},fS:{t:'k',l:'Sustain',d:.35,f:v=>de(v*100)+' %'},
+ keytrack:{t:'c',l:'Tastatur',o:KT,d:1},
+ aA:{t:'k',l:'Attack',d:.02,f:v=>ft(tm(v))},aD:{t:'k',l:'Decay',d:.3,f:v=>ft(tm(v))},aS:{t:'k',l:'Sustain',d:.8,f:v=>de(v*100)+' %'},
+ decayRel:{t:'s',l:'Ausklingen',d:1},
+ vol:{t:'k',l:'Lautstärke',d:.7,f:z10},
+ qO:{t:'s',l:'Onde',d:1},qC:{t:'s',l:'Creux',d:0},qG:{t:'s',l:'Gambe',d:0},qN:{t:'s',l:'Nasillard',d:0},q8:{t:'s',l:'Octaviant',d:0},qS:{t:'s',l:'Souffle',d:0},
+ qBright:{t:'k',l:'Helligkeit',d:.6,f:z10},
+ qDP:{t:'s',l:'Principal',d:1},qDR:{t:'s',l:'Résonance',d:0},qDPa:{t:'s',l:'Palme',d:0},qDM:{t:'s',l:'Métallique',d:0},
+ qVib:{t:'k',l:'Seitenvibrato',d:.4,f:v=>'± '+de(v*100)+' Cent'},
+ qNeed:{t:'s',l:'Wie 1928',d:0},
+ qVol:{t:'k',l:'Lautstärke',d:.7,f:z10}
+};
+const DK=['R','F','D','L','V','K','r1','r2','r3','r4','l1','l2','l3','l4'],DXN={R:32,F:100,D:15,L:100,V:8,K:8,r:100,l:100};
+const DXL={R:'Verhältnis',F:'Fein',D:'Verstimmung',L:'Pegel',V:'Anschlag',K:'Tempo-Skal.',r1:'Rate 1',r2:'Rate 2',r3:'Rate 3',r4:'Rate 4',l1:'Pegel 1',l2:'Pegel 2',l3:'Pegel 3',l4:'Pegel 4'};
+const lfoHz=v=>.1*Math.pow(400,v);
+for(let i=1;i<=6;i++){const I0=i===1?[1,0,7,99,0,0,99,99,99,99,99,99,99,0]:[1,0,7,0,0,0,99,99,99,99,99,99,99,0];
+ DK.forEach((k,j)=>{const n=DXN[k[0]],ratioTxt=(c,f)=>'× '+de((c===0?.5:c)*(1+f/100),2);
+  P['d'+i+k]={t:'k',x:'d',n,l:DXL[k],d:I0[j]/(n-1),bi:k==='D'?1:0,
+   f:k==='R'?v=>ratioTxt(Math.round(v*31),raw('d'+i+'F')):k==='F'?v=>ratioTxt(raw('d'+i+'R'),Math.round(v*99)):k==='D'?v=>sg(Math.round(v*14)-7):v=>''+Math.round(v*(n-1))}});
+ P['d'+i+'on']={t:'s',x:'d',l:'Operator an',d:1}}
+Object.assign(P,{
+ dAlg:{t:'k',x:'d',n:32,l:'Algorithmus',d:0,f:v=>'Nr. '+(Math.round(v*31)+1)},
+ dFb:{t:'k',x:'d',n:8,l:'Feedback',d:0,f:v=>''+Math.round(v*7)},
+ dLw:{t:'c',x:'d',l:'LFO-Welle',o:['Sinus','Dreieck','Sägezahn','Rechteck'],d:0},
+ dLs:{t:'k',x:'d',n:100,l:'LFO-Tempo',d:60/99,f:v=>de(lfoHz(v),1)+' Hz'},
+ dLp:{t:'k',x:'d',n:100,l:'Vibrato',d:0,f:v=>''+Math.round(v*99)},
+ dLa:{t:'k',x:'d',n:100,l:'Tremolo',d:0,f:v=>''+Math.round(v*99)},
+ dVol:{t:'k',x:'d',l:'Lautstärke',d:.7,f:z10},
+ d83:{t:'s',x:'d',l:'Wie 1983',d:0}
+});
+[1,2,3,4].forEach(j=>{P['dPr'+j]={t:'k',x:'d',n:100,l:'Rate '+j,d:1,f:v=>''+Math.round(v*99)};P['dPl'+j]={t:'k',x:'d',n:100,l:'Pegel '+j,d:50/99,bi:1,f:v=>{const x=Math.round(v*99)-50;return x?sg(x*96/100,1)+' Halbtöne':'±0'}}});
+const D={};for(const k in P)D[k]=P[k].d;D.modw=0;D.dModw=0;
+const DS={},DQ={},DD={};for(const k in D)(k[0]==='q'?DQ:(P[k]&&P[k].x==='d')||k==='dModw'?DD:DS)[k]=D[k];
+let V={...D};try{const s=JSON.parse(localStorage.getItem('spannungswerk1'));if(s)V={...D,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem('spannungswerk1',JSON.stringify(V))}catch(e){}};
+
+/* ---------- Erklärungen ---------- */
+const H={
+ tune:['Stimmung','Verschiebt die Tonhöhe des ganzen Instruments um bis zu einen Halbton. So passt du den Synthesizer an andere Instrumente an.','Spiel zusammen mit einem Klavier und dreh, bis keine Schwebung mehr zu hören ist.'],
+ glide:['Glide-Zeit','Bestimmt, wie lange der Ton braucht, um von einer Taste zur nächsten zu gleiten. Wirkt nur, wenn „Glide an“ leuchtet.','Glide einschalten, Regler auf die Mitte und zwei weit entfernte Tasten nacheinander spielen.'],
+ glideOn:['Glide an/aus','Schaltet das Gleiten zwischen zwei Tönen ein oder aus. Fachwort: Portamento.','Beim Spielen ein- und ausschalten und vergleichen.'],
+ modMix:['Modulationsquelle','Wählt, was den Klang bewegt: ganz links Oszillator 3 (gleichmäßiges Schwingen), ganz rechts Rauschen (zufälliges Zittern). Wie stark, regelt das Mod-Rad neben der Tastatur.','Osz 3 auf LO stellen, „Mod: Ton“ einschalten und das Mod-Rad hochschieben.'],
+ oscMod:['Modulation → Tonhöhe','Leitet die Modulation auf die Tonhöhe von Oszillator 1 und 2. Schwingt Osz 3 langsam, entsteht ein Vibrato.','Einschalten und das Mod-Rad ein kleines Stück hochschieben.'],
+ filtMod:['Modulation → Filter','Leitet die Modulation auf die Grenzfrequenz des Filters. Mit Osz 3 entsteht ein „Wah-Wah“, mit Rauschen ein raues Flattern.','Einschalten, Mod-Rad hochschieben, eine Taste halten.'],
+ range:['Fußlage','Wählt die Oktave. Die Angabe stammt von der Orgel: 8′ ist die normale Lage, 16′ eine Oktave tiefer, 4′ eine höher. Halbe Pfeifenlänge bedeutet doppelte Frequenz.','Mehrmals tippen und dabei immer dieselbe Taste spielen.'],
+ range3:['Fußlage Osz 3','Wie bei den anderen Oszillatoren. Zusätzlich gibt es LO: Dann schwingt Osz 3 so langsam (etwa 0,4 bis 24 Hz), dass man ihn nicht mehr als Ton hört. Er wird zur Modulationsquelle.','Auf LO stellen, im Mischer Osz 3 aus, dann über „Mod: Ton“ und das Mod-Rad ein Vibrato erzeugen.'],
+ wave:['Wellenform','Die Form der Schwingung bestimmt die Klangfarbe. Dreieck klingt weich (wenige, schwache Obertöne), Sägezahn hell und voll (alle Obertöne), Rechteck hohl wie eine Klarinette (nur ungerade Obertöne), schmaler Puls dünn und nasal.','Eine Taste halten, mehrmals tippen und genau hinhören.'],
+ o1ref:['Oszillator 1','Ein Oszillator erzeugt eine gleichmäßige Schwingung, also einen Ton. Osz 1 gibt den Grundton vor. Die beiden anderen lassen sich gegen ihn verstimmen.','Im Mischer nur Osz 1 eingeschaltet lassen und die Wellenformen vergleichen.'],
+ o2det:['Frequenz Osz 2','Verstimmt Oszillator 2 gegenüber Osz 1 um bis zu sieben Halbtöne. Liegen beide nur knapp auseinander, verstärken und löschen sich die Wellen abwechselnd: Man hört eine Schwebung. Ihre Frequenz ist die Differenz der beiden Tonfrequenzen.','Ganz wenig aus der Mitte drehen: Je weiter, desto schneller die Schwebung. Bei +7 erklingt eine Quinte.'],
+ o3det:['Frequenz Osz 3','Verstimmt Oszillator 3 wie Osz 2. In der Lage LO bestimmt der Regler stattdessen, wie schnell Osz 3 als Modulationsquelle schwingt.','Osz 2 auf +3 und Osz 3 auf +7 stellen: Ein Dur-Akkord aus einer Taste.'],
+ o3kb:['Osz 3 folgt Tastatur','Eingeschaltet spielt Osz 3 die Tasten mit. Ausgeschaltet bleibt er auf fester Frequenz, als Brummton oder auf LO als gleichmäßige Modulation.','Ausschalten und Tasten spielen: Osz 3 bleibt stehen.'],
+ m1:['Mischer: Osz 1','Regelt, wie stark Oszillator 1 in die Mischung eingeht. Der Schalter daneben nimmt ihn ganz heraus. Sehr hohe Pegel übersteuern das Filter leicht, das macht den Klang dicker.','Alle Quellen einzeln anhören, dann mischen.'],
+ m2:['Mischer: Osz 2','Regelt, wie stark Oszillator 2 in die Mischung eingeht. Der Schalter daneben nimmt ihn ganz heraus.','Osz 1 und Osz 2 gleich laut stellen und Osz 2 leicht verstimmen.'],
+ m3:['Mischer: Osz 3','Regelt, wie stark Oszillator 3 zu hören ist. Wird Osz 3 nur als Modulationsquelle gebraucht, schaltet man ihn hier aus.','Osz 3 eine Oktave tiefer stellen und dazumischen.'],
+ mn:['Mischer: Rauschen','Rauschen enthält alle Frequenzen gleichzeitig in zufälliger Folge, wie ein Wasserfall. Mit dem Filter entstehen daraus Wind, Brandung oder Schlagzeugklänge.','Nur Rauschen einschalten, Resonanz hoch und am Cutoff drehen: Wind!'],
+ cutoff:['Grenzfrequenz (Cutoff)','Das Filter lässt tiefe Frequenzen durch und dämpft alles oberhalb der Grenzfrequenz stark: um 24 dB pro Oktave, also bei doppelter Frequenz auf etwa ein Sechzehntel der Amplitude. Weniger Obertöne bedeutet: dumpferer Klang.','Mit Sägezahn eine Taste halten und langsam von rechts nach links drehen.'],
+ emph:['Resonanz (Emphasis)','Ein Teil des Filterausgangs wird auf den Eingang zurückgeführt. Dadurch werden Frequenzen genau an der Grenzfrequenz hervorgehoben. Bei hohen Werten pfeift das Filter und schwingt schließlich von selbst: Es wird selbst zum Oszillator.','Resonanz auf etwa 7, dann am Cutoff drehen.'],
+ contour:['Konturstärke','Bestimmt, wie weit die Filter-Hüllkurve die Grenzfrequenz bei jedem Ton nach oben schiebt. Bei 0 bleibt das Filter stehen.','Cutoff weit zu, Konturstärke auf, dann kurze Töne spielen: „Wau“.'],
+ keytrack:['Tastaturverfolgung','Lässt die Grenzfrequenz mit der Tonhöhe mitwandern. Ohne Verfolgung klingen hohe Töne dumpfer als tiefe, weil das Filter mehr von ihren Obertönen abschneidet.','Auf „Aus“ stellen und die Tastatur hinauf spielen, dann auf „Voll“.'],
+ fA:['Filter-Hüllkurve: Attack','Die Hüllkurve ist ein Spannungsverlauf, der bei jedem Tastendruck startet und hier die Grenzfrequenz steuert. Attack ist die Zeit, in der sie von null auf ihr Maximum steigt.','Attack auf etwa 1 s: Der Klang öffnet sich langsam.'],
+ fD:['Filter-Hüllkurve: Decay','Die Zeit, in der die Hüllkurve vom Maximum auf den Sustain-Pegel zurückfällt.','Sustain auf 0, Decay kurz: Ein perkussiver Zupfklang.'],
+ fS:['Filter-Hüllkurve: Sustain','Der Pegel, auf dem die Hüllkurve bleibt, solange die Taste gedrückt ist. Sustain ist eine Höhe, keine Zeit.','Sustain auf 0: Nach dem Anschlag wird der Klang dumpf.'],
+ aA:['Lautstärke-Hüllkurve: Attack','Die Zeit, bis der Ton nach dem Tastendruck seine volle Lautstärke erreicht. Kurz für Zupf- und Schlagklänge, lang für weiche Flächen.','Attack auf 1 s und einen Ton halten: Er schwillt an wie ein Streicher.'],
+ aD:['Lautstärke-Hüllkurve: Decay','Die Zeit, in der die Lautstärke nach dem Anstieg auf den Sustain-Pegel absinkt. Ist „Ausklingen“ eingeschaltet, gilt diese Zeit auch nach dem Loslassen.','Sustain auf 0 und Decay verändern: Wie lange klingt die „Saite“?'],
+ aS:['Lautstärke-Hüllkurve: Sustain','Die Lautstärke, die bleibt, solange die Taste gedrückt ist. Bei 0 verklingt jeder Ton von selbst, wie bei Klavier oder Gitarre.','Während du eine Taste hältst, am Sustain drehen.'],
+ decayRel:['Ausklingen','Eingeschaltet klingen beide Hüllkurven nach dem Loslassen der Taste mit ihrer Decay-Zeit aus, wie eine angeschlagene Saite. Ausgeschaltet verstummt der Ton sofort.','Decay lang einstellen und den Schalter beim Spielen umschalten.'],
+ vol:['Gesamtlautstärke','Regelt den Pegel am Ausgang. Ein Begrenzer schützt Lautsprecher und Ohren vor plötzlichen Spitzen, zum Beispiel bei hoher Resonanz.','Leise beginnen und dann an der Anlage nachregeln.'],
+ bend:['Tonhöhenrad','Verbiegt die Tonhöhe um bis zu einen Ganzton nach oben oder unten. Beim Loslassen springt es in die Mitte zurück.','Einen Ton halten und das Rad langsam hochschieben.'],
+ modw:['Modulationsrad','Regelt die Stärke der Modulation. Wohin sie wirkt, bestimmen die Schalter „Mod: Ton“ und „Mod: Filter“ in der Steuerung.','Einen der beiden Schalter einschalten und das Rad hochschieben.'],
+ size:['Tastengröße','Wechselt zwischen zwei Darstellungen: „20 mm“ zeigt so viele Tasten, wie mit mindestens 20 mm Breite auf den Bildschirm passen, fast so groß wie bei einem Klavier. „2 Oktaven“ zeigt immer zwei volle Oktaven von C bis C, die Tasten sind dann schmaler.','Umschalten und ausprobieren, womit du besser spielst.'],
+ oct:['Oktave','Verschiebt die Bildschirmtastatur um eine Oktave nach oben oder unten.','Ganz tief spielen und Osz 1 auf 32′ stellen: So tief geht’s.'],
+ kbd:['Tastatur','Spiel mit Fingern, Pencil, Maus, der Computertastatur (Tasten A bis K, Halbtöne in der Reihe darüber) oder einem MIDI-Keyboard. Das Instrument ist einstimmig: Es klingt immer nur der zuletzt gedrückte Ton.','Mit dem Finger über die Tasten wischen: Glissando.'],
+ qwelcome:['Ondes Martenot','1928 stellte der Franzose Maurice Martenot dieses Instrument vor. Der Ton entsteht wie beim Radio aus elektrischen Schwingungen. Neu war: Man spielt die Tonhöhe auf Wunsch stufenlos und formt die Lautstärke mit der linken Hand, fast wie eine Singstimme.','Rechte Hand auf die Tasten oder das Band, linke Hand auf das Intensitätsfeld.'],
+ qKeys:['Tastatur mit Seitenvibrato','Die Tasten spielen feste Töne. Wischst du über mehrere Tasten, entsteht ein Glissando in Halbtonschritten. Bewegst du den Finger nur ein wenig auf einer Taste hin und her, schwankt die Tonhöhe: ein Vibrato, das du selbst mit der Hand formst. Beim Original ist die ganze Tastatur dafür seitlich beweglich gelagert.','Eine Taste halten und den Finger leicht hin und her wiegen.'],
+ qRib:['Band mit Ring (Ruban)','Beim Original steckt der Zeigefinger in einem Ring an einem Draht, der vor der Tastatur gespannt ist. Zieht man den Ring entlang, ändert sich die Tonhöhe stufenlos. Die Markierungen zeigen, wo die Töne der Tasten darüber liegen.','Langsam von links nach rechts gleiten, dann eine Sirene oder einen Vogelruf versuchen.'],
+ qInt:['Intensitätstaste','Mit der linken Hand bestimmst du, wie laut der Ton ist: Je weiter unten der Finger auf dem Feld liegt, desto lauter. Mit dem Pencil zählt der Druck, so wie beim Original, bei dem man eine Taste verschieden tief drückt. Lässt du los, verstummt der Ton.','Einen Ton halten und mit der linken Hand langsam an- und abschwellen lassen, dann kurz antippen für ein Staccato.'],
+ qsize:['Tonumfang','Zeigt zwei oder drei Oktaven. Bei zwei Oktaven sind Tasten und Abstände auf dem Band größer, die Töne trifft man leichter.','Umschalten und auf dem Band vergleichen.'],
+ qoct:['Oktave','Verschiebt Tastatur und Band um eine Oktave. Auch das Original hat Schalter, um die Tastatur zu oktavieren.','Ganz hoch mit Onde: fast wie ein Pfeifen.'],
+ qO:['Onde (Welle)','Eine reine Sinusschwingung: ein weicher, flötenartiger Ton ohne Obertöne. Das ist der berühmte, fast menschlich singende Grundklang der Ondes.','Nur Onde einschalten und auf dem Band gleiten.'],
+ qC:['Creux (hohl)','Enthält nur ungerade Obertöne, also das 3-, 5- und 7-Fache der Grundfrequenz. Der Klang wird hohl, ähnlich einer Klarinette.','Abwechselnd Onde und Creux hören und vergleichen.'],
+ qG:['Gambe','Benannt nach der Gambe, einem alten Streichinstrument. Alle Obertöne klingen mit, der Ton wird hell und streicherartig.','Mit der Tastatur und Seitenvibrato wie ein Cello spielen.'],
+ qN:['Nasillard (näselnd)','Hebt Obertöne in einem schmalen Bereich hervor, so wie Mund und Nase beim Sprechen bestimmte Frequenzen verstärken. Fachwort: Formant.','Mit Gambe vergleichen.'],
+ q8:['Octaviant','Fügt die Oktave über dem Grundton hinzu, also die doppelte Frequenz. Der Klang wird heller und voller.','Zusammen mit Onde einschalten.'],
+ qS:['Souffle (Hauch)','Mischt Rauschen dazu, das um die gespielte Tonhöhe herum gefiltert wird. Es klingt wie Atem oder Wind.','Nur Souffle einschalten und auf dem Band gleiten: heulender Wind.'],
+ qBright:['Helligkeit','Ein Tiefpassfilter dämpft die hohen Obertöne. Nach links wird der Klang dunkler und weicher.','Bei Gambe hin und her drehen.'],
+ qDP:['Principal','Der normale Lautsprecher, wie bei jedem Verstärker. Er gibt den Klang direkt wieder.','Ausschalten und nur die anderen Lautsprecher hören.'],
+ qDR:['Résonance','Ein Lautsprecher mit eingebauten Federn. Sie schwingen nach und erzeugen einen Hall mit leicht blechernem Charakter. Dasselbe Prinzip steckt im Federhall von Gitarrenverstärkern.','Kurze Töne spielen und dem Nachhall lauschen.'],
+ qDPa:['Palme','Ein Lautsprecher in Form eines Palmblatts mit gespannten Saiten, jede auf einen anderen Halbton gestimmt. Passt ein gespielter Ton zu einer Saite, schwingt sie mit: Resonanz. Es entsteht ein harfenartiger Schimmer.','Einzelne Töne spielen: Bei manchen klingt es stärker nach als bei anderen.'],
+ qDM:['Métallique','Statt einer Papiermembran schwingt ein Gong als Lautsprecher. Er färbt den Klang metallisch, weil seine Teilschwingungen nicht im ganzzahligen Verhältnis zueinander stehen.','Mit Onde und kurzen Tönen ausprobieren.'],
+ qVib:['Seitenvibrato','Bestimmt, wie stark die Tonhöhe schwankt, wenn du den Finger auf einer Taste seitlich bewegst. 100 Cent sind ein Halbton.','Auf 10 stellen und übertreiben, dann auf ein feines Maß zurückdrehen.'],
+ qNeed:['Wie 1928','Eingeschaltet spielst du wie auf dem Original: Die rechte Hand wählt nur die Tonhöhe, erst die Intensitätstaste der linken Hand macht den Ton hörbar. Ausgeschaltet erklingt der Ton schon beim Berühren der Tasten oder des Bandes.','Einschalten und mit beiden Händen spielen.'],
+ qVol:['Gesamtlautstärke','Regelt den Pegel am Ausgang. Ein Begrenzer schützt Lautsprecher und Ohren.','Leise beginnen und an der Anlage nachregeln.'],
+ dwelcome:['DX7','Der DX7 von 1983 erzeugt Klang durch Frequenzmodulation: Sinusgeneratoren, die Operatoren, verändern sich gegenseitig die Frequenz. Er spielt bis zu 16 Töne gleichzeitig. Oben findest du die 128 Werksklänge als Annäherungen. Wie fest du anschlägst, bestimmt hier die Stelle auf der Taste: vorne lauter und heller, hinten leiser.','Spiel Akkorde, dann starte den Rundgang.'],
+ ddiag:['Algorithmus-Schaubild','Jedes Kästchen ist ein Operator. Unten mit orangem Rand: Träger, sie sind zu hören. Darüber: Modulatoren, sie verändern die Frequenz des Operators, auf den der Pfeil zeigt. Die Füllung zeigt den Pegel, die rote Schleife das Feedback. Tippe ein Kästchen an, um den Operator einzustellen.','Operator 2 antippen und seinen Pegel ändern.'],
+ dEG:['Hüllkurve des Operators','Vier Raten (Geschwindigkeiten) und vier Pegel: Beim Tastendruck läuft die Kurve über Pegel 1 und 2 zu Pegel 3, der gehalten wird. Nach dem Loslassen fällt sie mit Rate 4 auf Pegel 4. Bei einem Modulator formt die Kurve die Klangfarbe, bei einem Träger die Lautstärke.','Rate 2 eines Modulators verändern und hören, wie schnell der Klang dunkler wird.'],
+ dR:['Frequenzverhältnis','Wie schnell der Operator im Verhältnis zum gespielten Ton schwingt: 1 ist der Grundton, 2 die Oktave darüber, 0,5 die Oktave darunter. Ganzzahlige Verhältnisse klingen harmonisch, krumme glockig.','Bei einem Modulator von 1 auf 2, dann auf 3 stellen.'],
+ dF:['Feinverhältnis','Verschiebt das Verhältnis in kleinen Schritten, um bis zu 99 Prozent. So entstehen krumme Verhältnisse wie 3,5 für Glocken.','Verhältnis 3, Fein 50: Ergebnis 3,5.'],
+ dD:['Verstimmung','Verstimmt den Operator minimal. Zwei leicht verstimmte Träger erzeugen eine langsame Schwebung, der Klang wird breiter.','Bei zwei Trägern +3 und −3 einstellen.'],
+ dL:['Pegel','Bei einem Träger die Lautstärke, bei einem Modulator die Stärke der Modulation, also wie viele Obertöne entstehen. 0 schaltet den Operator praktisch ab.','Bei einem Modulator langsam von 0 auf 99 drehen.'],
+ dV:['Anschlagempfindlichkeit','Wie stark der Anschlag den Pegel verändert. Bei Modulatoren macht ein hoher Wert den Klang bei kräftigem Anschlag heller, wie bei einem echten Klavier.','Auf 7 stellen und dieselbe Taste vorne und hinten anschlagen.'],
+ dK:['Tempo-Skalierung','Lässt die Hüllkurve bei hohen Tönen schneller ablaufen. Auch beim Klavier klingen hohe Töne kürzer als tiefe.','Auf 7 stellen und tiefe und hohe Töne vergleichen.'],
+ dr:['Rate','Die Geschwindigkeit eines Hüllkurven-Abschnitts: 99 ist sofort, kleine Werte bedeuten mehrere Sekunden.','Rate 1 eines Trägers auf 40: Der Ton schwillt langsam an.'],
+ dl:['Hüllkurven-Pegel','Die Höhe, die die Hüllkurve am Ende eines Abschnitts erreicht. Pegel 3 wird gehalten, solange die Taste gedrückt ist.','Pegel 3 eines Trägers auf 0: Der Ton klingt von selbst aus.'],
+ don:['Operator an/aus','Schaltet den Operator stumm, ohne seine Einstellungen zu verlieren. So hört man, was ein einzelner Operator zum Klang beiträgt. Das konnte auch das Original.','Beim E-Piano die Operatoren nacheinander aus- und wieder einschalten.'],
+ dAlg:['Algorithmus','Welcher Operator welchen moduliert. Der DX7 kennt 32 feste Schaltungen. Das Schaubild daneben zeigt die gewählte.','Langsam durch die Algorithmen drehen und das Schaubild beobachten.'],
+ dFb:['Feedback','Ein Operator moduliert sich selbst, im Schaubild die rote Schleife. Aus dem Sinus wird eine sägezahnähnliche Welle, der Klang wird rauer und heller.','Einen Ton halten und Feedback von 0 auf 7 drehen.'],
+ dLw:['LFO-Welle','Die Form der langsamen Zusatzschwingung, die Tonhöhe oder Lautstärke bewegt.','Vibrato aufdrehen und die Wellenformen vergleichen.'],
+ dLs:['LFO-Tempo','Wie schnell der LFO schwingt: einige Hertz für ein natürliches Vibrato, sehr langsam für ein Wabern.','Vibrato auf etwa 30 und das Tempo verändern.'],
+ dLp:['Vibrato','Wie stark der LFO die Tonhöhe bewegt. Das Mod-Rad fügt zusätzlich Vibrato hinzu.','Langsam aufdrehen, bis es natürlich klingt.'],
+ dLa:['Tremolo','Wie stark der LFO die Lautstärke bewegt.','Mit Orgel ausprobieren.'],
+ dVol:['Gesamtlautstärke','Regelt den Pegel am Ausgang. Ein Begrenzer schützt Lautsprecher und Ohren, auch bei vollen Akkorden.','Leise beginnen und an der Anlage nachregeln.'],
+ d83:['Bedienung wie 1983','Schaltet auf die Bedienung des Originals um: Die Tasten tragen nur Nummern, den Namen eines Klangs zeigt allein das zweizeilige Display. Mit „Klänge“ rufst du Speicher auf, mit „Bearbeiten“ wählen die Tasten Parameter, die du mit dem einen Schieber einstellst. Wähle mit einer Taste einen Parameter und stelle ihn mit dem Schieber oder mit −1 und +1 ein. Taste 16 wechselt den Operator, ein zweiter Druck auf „EG-Rate“ oder „EG-Pegel“ wählt die nächste Stufe der Hüllkurve.','Versuch, beim E-Piano den Pegel von Operator 6 zu ändern.'],
+ d83b:['Parametertasten','Jede Taste wählt einen Parameter, das Display zeigt seinen Wert. Geändert wird mit dem Schieber. Die Operator-Werte gelten für den Operator, der oben im Display steht.','Taste 14 (Pegel) drücken und den Schieber bewegen.'],
+ d83s:['Datenschieber','Der eine Schieber für alle Werte, wie beim Original. Mit −1 und +1 gehst du einzelne Schritte.','Langsam schieben und das Display beobachten.'],
+ dmem:['Klangspeicher','Wie beim Original: 32 interne Speicher und zwei ROM-Steckkarten mit je zwei Bänken zu 32 Klängen, zusammen 128 Werksklänge. Ein Tipp ruft einen Klang auf. Es sind Annäherungen mit eigenen Einstellungen, keine Originaldaten.','„Bank B“ von ROM 2 öffnen und die Effektklänge am Ende ausprobieren.'],
+ dPr:['Tonhöhen-Hüllkurve','Verbiegt die Tonhöhe aller Operatoren bei jedem Anschlag. Pegel 50 ist die gespielte Tonhöhe, darüber höher, darunter tiefer. Die Raten bestimmen, wie schnell die Tonhöhe wandert. Viele Effektklänge wie LASER GUN nutzen das.','Ton-Pegel 1 auf 80, Ton-Rate 1 auf 40: Jeder Ton schleift nach oben.'],
+ dPl:['Tonhöhen-Hüllkurve: Pegel','50 ist die gespielte Tonhöhe. Jeder Schritt darüber oder darunter verschiebt um knapp einen Halbton.','Ton-Pegel 4 auf 99 und Ton-Pegel 1 auf 10, Ton-Rate 1 auf 60: ein Laserschuss.'],
+ dview:['Klänge oder Bearbeiten','„Klänge“ zeigt den Speicher, ein Tipp ruft einen Klang auf. „Bearbeiten“ zeigt, wie der aktuelle Klang gebaut ist, mit Schaubild, Operatoren und Hüllkurven. Das gilt auch im Modus „1983“.','Einen Klang wählen und dann auf „Bearbeiten“ tippen.'],
+ dstore:['Speichern','Legt den aktuellen Klang auf einem der 32 internen Plätze ab. Erst „Speichern“ antippen, dann den Platz. Wie am Original lassen sich nur die internen Speicher beschreiben, nicht die ROM-Karten. Die Klänge bleiben auf diesem iPad erhalten.','Einen Klang verändern, dann auf Intern 32 speichern.'],
+ dfac:['Werksklänge laden','Füllt die 32 internen Speicher wieder mit der Master Group, wie bei Auslieferung. Eigene Klänge gehen dabei verloren, deshalb muss man zweimal tippen.',''],
+ dinit:['Neuer Klang','Lädt die Grundeinstellung des Originals, INIT VOICE: Nur Operator 1 klingt, ein reiner Sinuston. Von hier aus baut man eigene Klänge.',''],
+ d83m:['Spielen oder Bearbeiten','Am Original haben die 32 Tasten zwei Bedeutungen: Beim Spielen ruft jede Taste einen Klangspeicher auf, beim Bearbeiten wählt sie einen Parameter.','Zwischen Spielen und Bearbeiten wechseln und die Tasten vergleichen.'],
+ d83p:['Klänge abrufen wie 1983','INTERNAL wählt die 32 Speicher im Gerät, CARTRIDGE die eingesteckte ROM-Karte. Am Original wählte ein Schiebeschalter an der Karte Bank A oder B. Den Namen des Klangs zeigt nur das Display.','CARTRIDGE, ROM 2, Bank B und dann Taste 27 drücken.'],
+ midi:['USB-Keyboard (MIDI)','Am Laptop mit Chrome, Edge oder Firefox wird ein angeschlossenes USB-Keyboard automatisch erkannt, samt Mod-Rad und Pitch-Bend. Safari und alle Browser auf dem iPad unterstützen MIDI im Browser leider nicht. Dort spielst du auf der Bildschirmtastatur.','Keyboard anstecken, Seite neu laden, Taste drücken.']
+};
+const hk=id=>/^dP[rl]\d$/.test(id)?id.slice(0,3):/^d[1-6]/.test(id)?'d'+id.slice(2).replace(/\d/,''):/^o[12]range$/.test(id)?'range':id==='o3range'?'range3':/wave$/.test(id)?'wave':/^m.?on$/.test(id)?id.slice(0,-2):id;
+
+/* ---------- Bedienfeld aufbauen ---------- */
+const pt=(a,r)=>[30+r*Math.sin(a*Math.PI/180),30-r*Math.cos(a*Math.PI/180)];
+const arc=(a0,a1,r)=>{if(Math.abs(a1-a0)<.5)a1=a0+.5*(a1>=a0?1:-1);const[x0,y0]=pt(a0,r),[x1,y1]=pt(a1,r);return`M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} ${a1>a0?1:0} ${x1.toFixed(2)} ${y1.toFixed(2)}`};
+const K=id=>`<div class="ctl" data-help="${hk(id)}" data-tour="${id}"><div class="knob" data-k="${id}"><svg viewBox="0 0 60 60"><path class="tr" d="${arc(-135,135,27)}" fill="none" stroke-width="4" stroke-linecap="round"/><path class="va" fill="none" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="31.5" r="21" fill="rgba(0,0,0,.18)"/><circle cx="30" cy="30" r="21" fill="var(--knob)"/><circle cx="30" cy="30" r="15" fill="var(--knobhi)"/><g class="pg"><line class="pt" x1="30" y1="28" x2="30" y2="11" stroke-width="4" stroke-linecap="round"/></g></svg></div><span class="lbl">${P[id].l}</span></div>`;
+const C=id=>`<button class="ctl cb" data-c="${id}" data-help="${hk(id)}" data-tour="${id}"><span class="cyc"></span><span class="lbl">${P[id].l}</span></button>`;
+const Sw=id=>`<button class="ctl sw" data-s="${id}" data-help="${hk(id)}" data-tour="${id}" aria-pressed="false"><span class="cyc"><span class="led"></span></span><span class="lbl">${P[id].l}</span></button>`;
+const E='<span></span>';
+$('#panel').innerHTML=`
+<section class="mod m-ctl" data-tour="m-ctl"><h2>Steuerung</h2><div class="grid" style="--n:2">${K('tune')}${K('glide')}${K('modMix')}${Sw('glideOn')}${Sw('oscMod')}${Sw('filtMod')}</div></section>
+<section class="mod m-osc" data-tour="m-osc"><h2>Oszillatoren <span>▸</span></h2><div class="grid">${C('o1range')}<div class="ref" data-help="o1ref" data-tour="o1ref">Osz 1<br>Grundton</div>${C('o1wave')}${C('o2range')}${K('o2det')}${C('o2wave')}${C('o3range')}${K('o3det')}${C('o3wave')}${E}${Sw('o3kb')}${E}</div></section>
+<section class="mod m-mix" data-tour="m-mix"><h2>Mischer <span>▸</span></h2><div class="grid" style="--n:2">${K('m1')}${Sw('m1on')}${K('m2')}${Sw('m2on')}${K('m3')}${Sw('m3on')}${K('mn')}${Sw('mnon')}</div></section>
+<section class="mod m-flt" data-tour="m-flt"><h2>Filter <span>▸</span></h2><div class="grid">${K('cutoff')}${K('emph')}${K('contour')}<div style="display:contents" data-tour="fenv">${K('fA')}${K('fD')}${K('fS')}</div>${C('keytrack')}</div></section>
+<div class="col"><section class="mod m-amp" data-tour="m-amp"><h2>Lautstärke <span>▸</span></h2><div class="grid">${K('aA')}${K('aD')}${K('aS')}${E}${Sw('decayRel')}${E}</div></section>
+<section class="mod m-out" data-tour="m-out"><h2>Ausgang</h2><div class="grid">${K('vol')}</div></section></div>`;
+$('#qpanel').innerHTML=`
+<section class="mod m-kb" data-tour="qkbset"><h2>Tastatur</h2><div class="grid" style="--n:2"><button class="ctl" id="qSz" data-help="qsize"><span class="cyc" id="qSzT">2 Okt.</span><span class="lbl">Umfang</span></button><span></span><button class="ctl" id="qDn" data-help="qoct" aria-label="Oktave tiefer"><span class="cyc">−</span><span class="lbl">Oktave</span></button><button class="ctl" id="qUp" data-help="qoct" aria-label="Oktave höher"><span class="cyc">+</span><span class="lbl" id="qLbl">ab C3</span></button></div></section>
+<section class="mod m-reg" data-tour="qreg"><h2>Register <span>▸</span></h2><div class="grid" style="--n:4">${Sw('qO')}${Sw('qC')}${Sw('qG')}${Sw('qN')}${Sw('q8')}${Sw('qS')}${K('qBright')}${E}</div></section>
+<section class="mod m-dif" data-tour="qdif"><h2>Lautsprecher <span>▸</span></h2><div class="grid" style="--n:2">${Sw('qDP')}${Sw('qDR')}${Sw('qDPa')}${Sw('qDM')}</div></section>
+<section class="mod m-spl" data-tour="qspl"><h2>Spielweise</h2><div class="grid" style="--n:2">${K('qVib')}${Sw('qNeed')}${K('qVol')}${E}</div></section>`;
+
+function upd(id){
+ const p=P[id],v=V[id];if(!p)return;
+ if(p.t==='k'){const k=$(`.knob[data-k="${id}"]`);if(!k)return;const a=-135+v*270;k.querySelector('.va').setAttribute('d',p.bi?arc(0,a,27):arc(-135,a,27));k.querySelector('.pg').setAttribute('transform',`rotate(${a} 30 30)`)}
+ else if(p.t==='s'){const b=$(`[data-s="${id}"]`);if(b)b.setAttribute('aria-pressed',!!v)}
+ else{const c=$(`[data-c="${id}"] .cyc`);if(!c)return;if(p.t==='w')c.innerHTML=`<svg viewBox="0 0 40 20"><path d="${WP[p.o[v]]}"/></svg>`;else c.textContent=p.o[v]}
+ if(id==='o3range')upd('o3det');
+}
+const updAll=()=>{for(const id in P)upd(id);updWheel('modw')};
+
+/* ---------- Audio ---------- */
+let ctx=null,A=null,Q=null,DX=null,isQ=false,isD=false,gate=false,bendV=0,dSel=1;const dV=new Map();
+const WORK=['class L extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:"cv",defaultValue:0,automationRate:"a-rate"},{name:"res",defaultValue:0,minValue:0,maxValue:5,automationRate:"k-rate"}]}',
+'constructor(){super();this.a=0;this.b=0;this.c=0;this.d=0}',
+'process(I,O,p){const o=O[0][0];if(!o)return true;const x=I[0]&&I[0][0],cv=p.cv,k=p.res[0],sr=sampleRate,cm=1+k*.5;let a=this.a,b=this.b,c=this.c,d=this.d;',
+'for(let n=0;n<o.length;n++){let f=20*Math.pow(2,cv.length>1?cv[n]:cv[0]);if(f>sr*.45)f=sr*.45;if(f<8)f=8;const g=1-Math.exp(-6.2831853*f/sr);',
+'const u=Math.tanh((x?x[n]:0)*1.3+(Math.random()-.5)*1e-5-k*d);a+=g*(u-a);b+=g*(a-b);c+=g*(b-c);d+=g*(c-d);o[n]=d*cm}',
+'if(!(d>-1e6&&d<1e6)){a=b=c=d=0;o.fill(0)}this.a=a;this.b=b;this.c=c;this.d=d;return true}}registerProcessor("leiter",L);'].join('\n');
+function pulse(c,duty){const N=96,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++)re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*duty);return c.createPeriodicWave(re,im)}
+function hold(p,t){if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}}
+function envOn(p,t,a,d,s){hold(p,t);p.linearRampToValueAtTime(1,t+a);p.setTargetAtTime(s,t+a,d/4)}
+function envOff(p,t,r){hold(p,t);p.setTargetAtTime(0,t,r/4)}
+const tgt=(p,v,tc=.012)=>p.setTargetAtTime(v,ctx.currentTime,tc);
+
+function init(){
+ if(ctx){if(ctx.state!=='running')ctx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ ctx=new AC({latencyHint:'interactive'});ctx.resume();
+ build();initMidi();
+}
+async function build(){
+ const c=ctx,g=(v=1)=>{const n=c.createGain();n.gain.value=v;return n},cs=(v=0)=>{const n=c.createConstantSource();n.offset.value=v;n.start();return n};
+ const a={};
+ let filt=null,cvIn=null,res=null;
+ for(const u of [URL.createObjectURL(new Blob([WORK],{type:'application/javascript'})),'data:application/javascript;charset=utf-8,'+encodeURIComponent(WORK)]){
+  try{await c.audioWorklet.addModule(u);filt=new AudioWorkletNode(c,'leiter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});break}catch(e){filt=null}
+ }
+ a.cv=g();
+ if(filt){a.fIn=filt;a.fOut=filt;a.cv.connect(filt.parameters.get('cv'));a.res=filt.parameters.get('res');a.wk=1}
+ else{const f1=c.createBiquadFilter(),f2=c.createBiquadFilter();for(const f of[f1,f2]){f.type='lowpass';f.frequency.value=20;f.Q.value=0}f1.connect(f2);const sh=c.createWaveShaper(),mo=Math.log2(c.sampleRate*.42/20),cur=new Float32Array(1025);for(let i=0;i<1025;i++)cur[i]=cl((i/512-1)*16,-1,mo)/16;sh.curve=cur;const pre=g(1/16),cen=g(1200*16);a.cv.connect(pre);pre.connect(sh);sh.connect(cen);cen.connect(f1.detune);cen.connect(f2.detune);a.fIn=f1;a.fOut=f2;a.q=f2.Q}
+ a.pw={pw:pulse(c,.3),pn:pulse(c,.1)};
+ a.mix=g(.55);a.mix.connect(a.fIn);
+ a.vca=g(0);a.fOut.connect(a.vca);
+ a.master=g();a.vca.connect(a.master);
+ a.lim=c.createDynamicsCompressor();Object.assign(a.lim,{});a.lim.threshold.value=-8;a.lim.knee.value=2;a.lim.ratio.value=20;a.lim.attack.value=.002;a.lim.release.value=.12;
+ a.master.connect(a.lim);a.an=c.createAnalyser();a.an.fftSize=2048;a.lim.connect(a.an);a.an.connect(c.destination);
+ a.key=cs(0);a.bend=cs(0);a.pitch=g();a.key.connect(a.pitch);a.bend.connect(a.pitch);
+ a.o3gate=g();a.pitch.connect(a.o3gate);
+ a.osc=[0,1,2].map(i=>{const o=c.createOscillator();o.start();return o});
+ a.pitch.connect(a.osc[0].detune);a.pitch.connect(a.osc[1].detune);a.o3gate.connect(a.osc[2].detune);
+ const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ a.noise=c.createBufferSource();a.noise.buffer=nb;a.noise.loop=true;a.noise.start();
+ a.mg=[g(0),g(0),g(0),g(0)];[...a.osc,a.noise].forEach((s,i)=>{s.connect(a.mg[i]);a.mg[i].connect(a.mix)});
+ a.modA=g(1);a.modB=g(0);a.osc[2].connect(a.modA);a.noise.connect(a.modB);
+ a.wheel=g(0);a.modA.connect(a.wheel);a.modB.connect(a.wheel);
+ a.oscMod=g(0);a.wheel.connect(a.oscMod);a.oscMod.connect(a.osc[0].detune);a.oscMod.connect(a.osc[1].detune);
+ a.filtMod=g(0);a.wheel.connect(a.filtMod);a.filtMod.connect(a.cv);
+ a.base=cs(7);a.base.connect(a.cv);
+ a.fEnv=cs(0);a.cont=g(0);a.fEnv.connect(a.cont);a.cont.connect(a.cv);
+ a.kt=g(0);a.key.connect(a.kt);a.kt.connect(a.cv);
+ A=a;Q=buildQ(c,a.lim);DX=buildDX(c,a.lim);for(const id in P)apply(id);apply('modw');
+ if(held.length)setPitch(held[held.length-1],true),gateOn();
+}
+function buildQ(c,out){
+ const q={stop:[]},C4=261.6256,sr=c.sampleRate;
+ const g=(v=1)=>{const n=c.createGain();n.gain.value=v;return n},cs=(v=0)=>{const n=c.createConstantSource();n.offset.value=v;n.start();q.stop.push(n);return n};
+ q.cents=cs(0);q.vib=cs(0);q.bend=cs(0);q.pitch=g();[q.cents,q.vib,q.bend].forEach(x=>x.connect(q.pitch));
+ const pw=f=>{const N=64,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++)im[n]=f(n);return c.createPeriodicWave(re,im)};
+ const mk=(w,fr)=>{const o=c.createOscillator();if(typeof w==='string')o.type=w;else o.setPeriodicWave(w);o.frequency.value=fr;q.pitch.connect(o.detune);o.start();q.stop.push(o);return o};
+ q.mix=g(.45);q.reg={};
+ const src={qO:mk('sine',C4),qC:mk(pw(n=>n%2?Math.pow(n,-1.4):0),C4),qG:mk(pw(n=>n<32?1/n:0),C4),qN:mk(pw(n=>(.25+2.5*Math.exp(-((n-7)**2)/8))/n),C4),q8:mk('sine',C4*2)};
+ const nb=c.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;ns.start();q.stop.push(ns);const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=C4;bp.Q.value=7;ns.connect(bp);src.qS=bp;q.bp=bp;
+ for(const k in src){q.reg[k]=g(0);src[k].connect(q.reg[k]);q.reg[k].connect(q.mix)}
+ q.lp=c.createBiquadFilter();q.lp.type='lowpass';q.lp.Q.value=.5;q.mix.connect(q.lp);
+ q.vca=g(0);q.lp.connect(q.vca);q.master=g(0);q.master.connect(out);
+ q.dP=g(0);q.vca.connect(q.dP);q.dP.connect(q.master);
+ const ir=(len,fill)=>{const L=Math.round(sr*len),b=c.createBuffer(2,L,sr);for(let ch=0;ch<2;ch++)fill(b.getChannelData(ch),ch,L);return b};
+ const spring=c.createConvolver();spring.buffer=ir(2.5,(d,ch,L)=>{let lp=0;for(let i=0;i<L;i++){const t=i/sr;lp+=.35*((Math.random()*2-1)-lp);d[i]=lp*Math.exp(-t/.55)*Math.pow(.5+.5*Math.cos(6.2832*t/(.031+ch*.003)),3)}});
+ q.vca.connect(spring);q.dR=g(0);spring.connect(q.dR);q.dR.connect(q.master);
+ const gong=c.createConvolver(),RT=[1,1.47,2.09,2.56,2.98,3.53,4.08,4.86,5.43,6.1,7.2,8.3];
+ gong.buffer=ir(4.5,(d,ch,L)=>{RT.forEach((r,k)=>{const f=170*r*(1+ch*.004),ph=Math.random()*6.28,dc=2/(4.5/(1+k*.35)),a=1/Math.sqrt(k+1),w=6.2832*f/sr;for(let i=0;i<L;i++)d[i]+=a*Math.sin(w*i+ph)*Math.exp(-i/sr*dc)});for(let i=0;i<3000;i++)d[i]+=(Math.random()*2-1)*(1-i/3000)*.6});
+ q.vca.connect(gong);q.dM=g(0);gong.connect(q.dM);q.dM.connect(q.master);
+ const exc=g(.3);q.vca.connect(exc);q.dPa=g(0);
+ const tc=new Float32Array(1025);for(let i=0;i<1025;i++)tc[i]=Math.tanh((i/512-1)*3)/3;
+ for(let i=0;i<12;i++){const f=130.8128*Math.pow(2,i/12),sum=g(),dl=c.createDelay(.05),lp=c.createBiquadFilter(),sat=c.createWaveShaper(),pre=g(1/3),fb=g(.975*3);dl.delayTime.value=1/f;lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=-12;sat.curve=tc;exc.connect(sum);sum.connect(dl);dl.connect(lp);lp.connect(pre);pre.connect(sat);sat.connect(fb);fb.connect(sum);dl.connect(q.dPa)}
+ q.dPa.connect(q.master);
+ return q;
+}
+const QL={qO:1,qC:.8,qG:.55,qN:.6,q8:.6,qS:2.2};
+function qFilt(){if(!Q)return;const r=Math.pow(2,(qPitch-60)/12),mx=ctx.sampleRate*.42,now=ctx.currentTime;Q.bp.frequency.setTargetAtTime(cl(261.6256*r,20,mx),now,.004);Q.lp.frequency.setTargetAtTime(cl(180*Math.pow(2,V.qBright*6.2)*r,20,mx),now,.01)}
+let lastFix=0;
+function rebuildOut(){
+ const now=performance.now();if(now-lastFix<1500)return;lastFix=now;const c=ctx,lim=c.createDynamicsCompressor();
+ lim.threshold.value=-8;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;
+ try{A.lim.disconnect()}catch(e){}try{A.master.disconnect()}catch(e){}A.master.connect(lim);lim.connect(A.an);A.lim=lim;
+ if(Q){try{Q.master.disconnect()}catch(e){}Q.stop.forEach(n=>{try{n.stop()}catch(e){}})}
+ Q=buildQ(c,lim);for(const id in P)if(id[0]==='q')applyQ(id);qSet(qPitch);qAmp();
+ if(DX){try{DX.master.disconnect()}catch(e){}DX.master.connect(lim)}
+}
+function applyQ(id){
+ if(!Q)return;const v=V[id];
+ if(Q.reg[id])tgt(Q.reg[id].gain,v?QL[id]:0);
+ else if(id==='qBright')qFilt();
+ else if(id==='qDP')tgt(Q.dP.gain,v?1:0);
+ else if(id==='qDR')tgt(Q.dR.gain,v?.8:0);
+ else if(id==='qDPa')tgt(Q.dPa.gain,v?.35:0);
+ else if(id==='qDM')tgt(Q.dM.gain,v?.5:0);
+ else if(id==='qVol')tgt(Q.master.gain,isQ?v*v:0);
+ else if(id==='qNeed')qAmp();
+}
+function setOsc(i){
+ if(!A)return;const o=A.osc[i],n=i+1,w=W5[V['o'+n+'wave']],r=V['o'+n+'range'],t=(V.tune*2-1)*100,now=ctx.currentTime;
+ if(w==='tri'||w==='saw'||w==='sq')o.type={tri:'triangle',saw:'sawtooth',sq:'square'}[w];else o.setPeriodicWave(A.pw[w]);
+ if(i===2&&r===0){o.frequency.setTargetAtTime(lo(V.o3det),now,.02);o.detune.setTargetAtTime(0,now,.01);return}
+ const oct=i===2?r-3:r-2;o.frequency.setTargetAtTime(261.6256*Math.pow(2,oct),now,.005);
+ o.detune.setTargetAtTime(t+(i?(V['o'+n+'det']*2-1)*700:0),now,.01);
+}
+function apply(id){
+ if((P[id]&&P[id].x==='d')||id==='dModw')return applyD(id);
+ if(id[0]==='q'&&P[id])return applyQ(id);
+ if(!A)return;const v=V[id];
+ if(/^o1|^tune/.test(id))setOsc(0),setOsc(1),setOsc(2);
+ else if(/^o2/.test(id))setOsc(1);
+ else if(/^o3(range|det|wave)/.test(id))setOsc(2);
+ else if(id==='o3kb')tgt(A.o3gate.gain,v?1:0,.005);
+ else if(/^m[123n]/.test(id)){const i='123n'.indexOf(id[1]),k='m'+id[1];tgt(A.mg[i].gain,V[k+'on']?V[k]*V[k]*(i===3?.7:1):0)}
+ else if(id==='cutoff')tgt(A.base.offset,v*10,.01);
+ else if(id==='emph'){if(A.wk)tgt(A.res,v*4.4,.01);else tgt(A.q,v*24,.01)}
+ else if(id==='contour')tgt(A.cont.gain,v*6);
+ else if(id==='keytrack')tgt(A.kt.gain,[0,1/3,2/3,1][v]/1200);
+ else if(id==='modMix'){tgt(A.modA.gain,1-v);tgt(A.modB.gain,v*.7)}
+ else if(id==='modw')tgt(A.wheel.gain,v*v,.01);
+ else if(id==='oscMod')tgt(A.oscMod.gain,v?400:0);
+ else if(id==='filtMod')tgt(A.filtMod.gain,v?3:0);
+ else if(id==='vol')tgt(A.master.gain,isQ||isD?0:v*v);
+ else if(id==='aS'&&gate){hold(A.vca.gain,ctx.currentTime);A.vca.gain.setTargetAtTime(v,ctx.currentTime,.03)}
+ else if(id==='fS'&&gate){hold(A.fEnv.offset,ctx.currentTime);A.fEnv.offset.setTargetAtTime(v,ctx.currentTime,.03)}
+}
+function set(id,v){V[id]=v;upd(id);apply(id);save()}
+
+/* ---------- Noten ---------- */
+const held=[];
+function setPitch(n,jump){if(!A)return;const tc=V.glideOn&&!jump?gt(V.glide)/4:.0008;A.key.offset.setTargetAtTime((n-60)*100,ctx.currentTime,tc)}
+function gateOn(){if(!A)return;const t=ctx.currentTime;gate=true;envOn(A.vca.gain,t,tm(V.aA),tm(V.aD),V.aS);envOn(A.fEnv.offset,t,tm(V.fA),tm(V.fD),V.fS)}
+function gateOff(){if(!A)return;const t=ctx.currentTime;gate=false;envOff(A.vca.gain,t,V.decayRel?tm(V.aD):.012);envOff(A.fEnv.offset,t,V.decayRel?tm(V.fD):.012)}
+const midiOn=new Set();
+function noteOn(n,vel){init();if(isQ)return qNoteOn(n);if(isD)return dxOn(n,vel??.8);const i=held.indexOf(n);if(i>=0)held.splice(i,1);held.push(n);setPitch(n,held.length===1&&!gate&&!V.glideOn);if(held.length===1)gateOn();mark()}
+function noteOff(n){if(isQ)return qNoteOff(n);if(isD)return dxOff(n);const i=held.indexOf(n);if(i<0)return;held.splice(i,1);if(held.length)setPitch(held[held.length-1]);else gateOff();mark()}
+function mark(){if(isD){$$('#keys .key').forEach(k=>k.classList.toggle('on',dV.has(+k.dataset.n)));return}const top=held[held.length-1];$$('.key').forEach(k=>k.classList.toggle('on',+k.dataset.n===top))}
+
+/* ---------- Bildschirmtastatur ---------- */
+const keys=$('#keys'),NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','H'];
+let base=48,nW=15,big=true;try{big=localStorage.getItem('sw-kb')!=='2'}catch(e){}
+const PXMM=132/25.4; /* iPad: 132 CSS-Pixel pro Zoll */
+const NW=['C','D','E','F','G','A','H'];
+function buildKeys(){
+ const w=keys.clientWidth||900;nW=big?Math.max(7,Math.floor(w/(20*PXMM))):15;
+ $('#szBtn').textContent=big?'20 mm':'2 Oktaven';
+ const wh=[];let n=base;while(wh.length<nW){if(![1,3,6,8,10].includes(n%12))wh.push(n);n++}
+ const ww=100/nW;let h='';
+ wh.forEach(m=>{const c=m%12===0;h+=`<div class="key wk${c?' c':''}" data-n="${m}">${c?'C'+(m/12-1):NW[[0,2,4,5,7,9,11].indexOf(m%12)]}</div>`});
+ wh.forEach((m,i)=>{if([0,2,5,7,9].includes(m%12)&&i<nW-1)h+=`<div class="key bk" data-n="${m+1}" style="left:calc(${(i+1)*ww}% - ${ww*.32}%);width:${ww*.64}%"></div>`});
+ keys.innerHTML=h;$('#oLbl').textContent='C'+(base/12-1);mark();
+}
+new ResizeObserver(()=>buildKeys()).observe(keys);
+$('#szBtn').onclick=()=>{big=!big;try{localStorage.setItem('sw-kb',big?'1':'2')}catch(e){}buildKeys()};
+$('#oUp').onclick=()=>{base=Math.min(84,base+12);buildKeys()};
+$('#oDn').onclick=()=>{base=Math.max(24,base-12);buildKeys()};
+const ptr=new Map();
+const noteAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY),k=el&&el.closest('.key');return k&&keys.contains(k)?+k.dataset.n:null};
+const velOf=e=>{if(e.pointerType==='pen'&&e.pressure>0)return cl(e.pressure*1.25,.15,1);const el=document.elementFromPoint(e.clientX,e.clientY),k=el&&el.closest('.key');if(!k)return .8;const r=k.getBoundingClientRect();return cl(.2+.8*(e.clientY-r.top)/r.height,.2,1)};
+keys.addEventListener('pointerdown',e=>{e.preventDefault();try{keys.releasePointerCapture(e.pointerId)}catch(x){}const n=noteAt(e);ptr.set(e.pointerId,n);if(n!=null)noteOn(n,velOf(e))});
+addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),n=noteAt(e);if(n!==o){ptr.set(e.pointerId,n);if(n!=null)noteOn(n,velOf(e));if(o!=null)noteOff(o)}});
+const pUp=e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(o!=null)noteOff(o);if(!ptr.size&&!down.size&&!midiOn.size){if(isD){if(dV.size)dxAllOff()}else if(held.length&&!isQ){held.length=0;gateOff();mark()}}};
+addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
+const KM={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyZ:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14};
+const down=new Set();
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||!(e.code in KM)||e.target.tagName==='SELECT')return;const n=base+12+KM[e.code];down.add(e.code);noteOn(n)});
+addEventListener('keyup',e=>{if(!(e.code in KM)||!down.has(e.code))return;down.delete(e.code);noteOff(base+12+KM[e.code])});
+
+/* ---------- Räder ---------- */
+function updWheel(w){const el=$(`.wheel[data-w="${w}"] i`),v=w==='bend'?(bendV+1)/2:(isD?V.dModw:V.modw)||0;el.style.top=(100-v*100)*.86+7+'%'}
+function setBend(b){bendV=b;updWheel('bend');if(A)A.bend.offset.setTargetAtTime(b*200,ctx.currentTime,.005);if(Q)Q.bend.offset.setTargetAtTime(b*200,ctx.currentTime,.005);if(DX)DX.bend.offset.setTargetAtTime(b*200,ctx.currentTime,.005)}
+$$('.wheel').forEach(el=>{
+ const w=el.dataset.w;const mv=e=>{const r=el.getBoundingClientRect(),v=cl(1-(e.clientY-r.top)/r.height);const mk=isD?'dModw':'modw';if(w==='bend')setBend(v*2-1);else{V[mk]=v;apply(mk);updWheel('modw');save()}bubbleShow(el,w==='bend'?'Tonhöhe':'Mod-Rad',w==='bend'?sg(bendV*2,1)+' Halbtöne':de(V[mk]*100)+' %','w')};
+ el.addEventListener('pointerdown',e=>{init();e.preventDefault();el.setPointerCapture(e.pointerId);mv(e);el._d=1});
+ el.addEventListener('pointermove',e=>{if(el._d)mv(e)});
+ const up=()=>{el._d=0;bubbleHide('w');if(w==='bend')setBend(0)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+});
+updWheel('bend');
+
+/* ---------- Knöpfe ---------- */
+const bubs={};
+function bubbleShow(el,t,v,key,fine){let b=bubs[key];if(!b){b=bubs[key]=document.createElement('div');b.className='bb';$('#bub').append(b)}const r=el.getBoundingClientRect();b.style.left=cl(r.left+r.width/2,70,innerWidth-70)+'px';b.style.top=Math.max(54,r.top-8)+'px';b.innerHTML='';const s=document.createElement('small');s.textContent=t+(fine?' · fein':'');b.append(s,v)}
+function bubbleHide(key){if(bubs[key]){bubs[key].remove();delete bubs[key]}}
+const drags=new Map();let last={};
+const panel=document;
+panel.addEventListener('pointerdown',e=>{
+ const k=e.target.closest('.knob');if(!k)return;
+ e.preventDefault();k.setPointerCapture(e.pointerId);const id=k.dataset.k,r=k.getBoundingClientRect(),now=performance.now();
+ if(last.id===id&&now-last.t<330){set(id,P[id].d);last={};bubbleShow(k,P[id].l,P[id].f(V[id])+' (Grundwert)',e.pointerId);setTimeout(()=>bubbleHide(e.pointerId),800);return}
+ drags.set(e.pointerId,{id,k,y:e.clientY,cx:r.left+r.width/2,m:0});bubbleShow(k,P[id].l,P[id].f(V[id]),e.pointerId);
+});
+panel.addEventListener('pointermove',e=>{const d=drags.get(e.pointerId);if(!d)return;const dy=e.clientY-d.y;d.y=e.clientY;d.m+=Math.abs(dy);const f=1/(1+Math.max(0,Math.abs(e.clientX-d.cx)-30)/50)*(e.shiftKey?.2:1);set(d.id,cl(V[d.id]-dy/220*f));bubbleShow(d.k,P[d.id].l,P[d.id].f(V[d.id]),e.pointerId,f<.6)});
+const kUp=e=>{const d=drags.get(e.pointerId);if(!d)return;drags.delete(e.pointerId);bubbleHide(e.pointerId);if(d.m<4)last={id:d.id,t:performance.now()}};
+panel.addEventListener('pointerup',kUp);panel.addEventListener('pointercancel',kUp);
+panel.addEventListener('wheel',e=>{const k=e.target.closest('.knob');if(!k)return;e.preventDefault();const id=k.dataset.k;set(id,cl(V[id]-e.deltaY/1500));bubbleShow(k,P[id].l,P[id].f(V[id]),'wh');clearTimeout(k._t);k._t=setTimeout(()=>bubbleHide('wh'),700)},{passive:false});
+panel.addEventListener('click',e=>{const c=e.target.closest('[data-c]'),s=e.target.closest('[data-s]');
+ if(c){const id=c.dataset.c;set(id,(V[id]+1)%P[id].o.length);const p=P[id];bubbleShow(c,p.l,p.t==='w'?WN[p.o[V[id]]]:id==='keytrack'?'Verfolgung '+p.o[V[id]]:p.o[V[id]]+(V[id]===0&&id==='o3range'?' (langsam)':''),'c');clearTimeout(c._t);c._t=setTimeout(()=>bubbleHide('c'),900)}
+ if(s){const id=s.dataset.s;set(id,V[id]?0:1)}
+});
+
+/* ---------- Erklärleiste ---------- */
+let tour=-1;
+function showHelp(k){if(tour>=0||!H[k])return;$('#iT').textContent=H[k][0];$('#iX').textContent=H[k][1];$('#iTry').innerHTML=H[k][2]?'<strong>Probier mal</strong>':'';if(H[k][2])$('#iTry').append(H[k][2])}
+const seen={};
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#start'))return;init();const el=e.target.closest('[data-help]');if(el)showHelp(el.dataset.help);const o=e.target.closest('[data-once]');if(o&&!seen[o.dataset.once]&&tour<0){seen[o.dataset.once]=1;showHelp(o.dataset.once)}},true);
+$('#helpBtn').onclick=()=>{const on=document.body.classList.toggle('nohelp');$('#helpBtn').setAttribute('aria-pressed',!on);try{localStorage.setItem('sw-help',on?'0':'1')}catch(e){}};
+try{if(localStorage.getItem('sw-help')==='0'){document.body.classList.add('nohelp');$('#helpBtn').setAttribute('aria-pressed','false')}}catch(e){}
+$('#iT').textContent='Willkommen';$('#iX').textContent='Tippe auf einen Regler, Schalter oder die Tastatur, und hier erscheint, was er tut. Regler drehst du, indem du den Finger nach oben oder unten schiebst. Für feine Schritte schiebst du den Finger dabei seitlich vom Regler weg. Doppeltippen setzt auf den Grundwert zurück.';
+
+/* ---------- Rundgang ---------- */
+const CLEAN={o1wave:1,o1range:2,m1:.8,m1on:1,m2on:0,m3on:0,mnon:0,cutoff:.95,emph:0,contour:0,keytrack:1,fA:.05,fD:.3,fS:.35,aA:.02,aD:.3,aS:.8,decayRel:1,glideOn:0,oscMod:0,filtMod:0,modw:0,o3kb:1,o3range:3,o2det:.5};
+const T=[
+ {t:'kbd',p:CLEAN,h:['So funktioniert ein Synthesizer','Ein Synthesizer baut Klänge aus elektrischen Schwingungen. Das Signal wandert durch das Bedienfeld von links nach rechts: Oszillatoren erzeugen Töne, der Mischer mischt sie, das Filter formt die Klangfarbe, die Lautstärke-Hüllkurve den zeitlichen Verlauf.','Spiel ein paar Tasten. Gerade klingt nur Oszillator 1 mit einem Sägezahn.']},
+ {t:'o1wave',h:['Wellenform','Die Form der Schwingung bestimmt die Klangfarbe: Je mehr Ecken und Kanten, desto mehr Obertöne und desto heller der Klang.','Eine Taste halten und mehrmals auf „Welle 1“ tippen. Wie verändert sich der Klang?']},
+ {t:'o1range',h:['Fußlage','Die Lage verschiebt den Oszillator in Oktavschritten. 16′ klingt eine Oktave tiefer als 8′, 4′ eine Oktave höher, so wie bei Orgelpfeifen halber Länge.','Tippe mehrmals auf „Lage 1“ und spiel immer dieselbe Taste.']},
+ {t:'o2det m2 m2on',p:{m2on:1,m2:.8,o2wave:1,o2range:2,o2det:.505},h:['Zwei Oszillatoren: Schwebung','Jetzt klingt Oszillator 2 mit, fast gleich gestimmt. Zwei knapp verschiedene Frequenzen verstärken und schwächen sich abwechselnd: Die Lautstärke pulsiert. Das nennt man Schwebung.','Dreh „Frequenz 2“ langsam von der Mitte weg: Die Schwebung wird schneller. Ganz in der Mitte hört sie auf.']},
+ {t:'m-mix',p:{mnon:1,mn:.3},h:['Mischer und Rauschen','Im Mischer stellst du ein, wie laut jede Quelle ist. Neu dazugekommen ist Rauschen: ein Gemisch aus allen Frequenzen, wie das Zischen eines Wasserfalls.','Schalte die Quellen einzeln ein und aus. Nur Rauschen allein klingt wie Wind.']},
+ {t:'cutoff',p:{mnon:0,cutoff:.55},h:['Das Filter','Das Filter ist das Herz des Klangs. Es lässt tiefe Frequenzen durch und schneidet hohe ab. Die Grenze heißt Cutoff. Je weiter zu, desto dumpfer wird der Klang, weil die Obertöne fehlen.','Halte eine Taste und dreh den Cutoff langsam nach links und wieder nach rechts.']},
+ {t:'emph',p:{emph:.6},h:['Resonanz','Die Resonanz hebt die Frequenzen direkt an der Filtergrenze hervor. Der Klang wird schärfer und „singt“. Sehr hohe Werte lassen das Filter selbst pfeifen.','Taste halten und am Cutoff drehen: Hörst du das Singen? Dann die Resonanz noch weiter aufdrehen.']},
+ {t:'contour fenv',p:{cutoff:.3,emph:.45,contour:.6,fA:.03,fD:.35,fS:.15},h:['Filter-Hüllkurve','Eine Hüllkurve ist ein Spannungsverlauf, der bei jedem Tastendruck abläuft: erst steigt sie an (Attack), dann fällt sie ab (Decay) auf einen Haltepegel (Sustain). Hier öffnet sie bei jedem Ton kurz das Filter.','Spiel kurze Töne. Dann „Decay“ länger stellen oder „Attack“ aufdrehen.']},
+ {t:'m-amp',p:{aA:.02,aD:.35,aS:.8},h:['Lautstärke-Hüllkurve','Die zweite Hüllkurve steuert die Lautstärke. Damit wird aus einem Dauerton ein Zupfen, ein Streichen oder ein Blasen.','Sustain auf 0 stellen: Jeder Ton klingt von selbst aus. Attack aufdrehen: Der Ton schwillt an.']},
+ {t:'decayRel',p:{aS:0,aD:.45},h:['Ausklingen','Dieser Schalter entscheidet, was beim Loslassen passiert: Ausklingen wie eine Saite oder sofort verstummen.','Spiel kurze Töne und schalte „Ausklingen“ dabei um.']},
+ {t:'glide glideOn',p:{aS:.8,aD:.3,glideOn:1,glide:.4},h:['Glide','Mit Glide gleitet der Ton von einer Taste zur nächsten, statt zu springen. Typisch für Synthesizer-Soli.','Spiel abwechselnd eine tiefe und eine hohe Taste. Ändere dann die Glide-Zeit.']},
+ {t:'modw o3range oscMod',p:{glideOn:0,o3range:0,o3det:.62,o3kb:0,m3on:0,o3wave:0,oscMod:1,modMix:0,modw:0},h:['Modulation: Vibrato','Oszillator 3 schwingt jetzt auf LO, nur ein paar Mal pro Sekunde. Er ist nicht zu hören, bewegt aber die Tonhöhe der anderen Oszillatoren. Wie stark, bestimmt das Mod-Rad.','Halte einen Ton und schieb das Mod-Rad links neben der Tastatur langsam hoch.']},
+ {t:'vol',h:['Ausgang','Hier regelst du die Gesamtlautstärke. Ein Begrenzer schützt Lautsprecher und Ohren vor plötzlichen Spitzen.','Jetzt bist du dran: Wähle oben eine Klangvorlage oder bau deinen eigenen Klang. Tippe jederzeit auf ein Element für seine Erklärung.']}
+];
+const CLEANQ={qO:1,qC:0,qG:0,qN:0,q8:0,qS:0,qBright:.6,qDP:1,qDR:0,qDPa:0,qDM:0,qVib:.4,qNeed:0};
+const TQ=[
+ {t:'qkeys',p:CLEANQ,h:['Ondes Martenot','1928 stellte Maurice Martenot dieses Instrument in Paris vor. Der Ton entsteht aus elektrischen Schwingungen, wie beim Radio. Gerade erklingt eine reine Sinusschwingung, der typische, singende Klang der Ondes.','Spiel ein paar Tasten.']},
+ {t:'qkeys qVib',h:['Tastatur mit Seitenvibrato','Beim Original ist die Tastatur seitlich beweglich. Wackelt man mit dem Finger, schwankt die Tonhöhe. So formt der Spieler sein Vibrato selbst, wie ein Geiger.','Eine Taste halten und den Finger leicht hin und her wiegen. „Seitenvibrato“ regelt, wie stark.']},
+ {t:'qrib',h:['Band mit Ring (Ruban)','Die zweite Spielweise: Ein Ring am Draht vor der Tastatur. Zieht man ihn entlang, gleitet die Tonhöhe stufenlos, ohne Halbtonschritte. Die Markierungen zeigen, wo die Töne der Tasten liegen.','Langsam von links nach rechts gleiten. Dann versuch eine Sirene oder einen Vogelruf.']},
+ {t:'qint qNeed',p:{qNeed:1},h:['Die linke Hand: Intensität','Jetzt ist „Wie 1928“ eingeschaltet. Die rechte Hand wählt nur die Tonhöhe, hörbar wird der Ton erst mit der Intensitätstaste. Damit lässt man Töne an- und abschwellen, wie mit dem Bogen einer Geige.','Rechts eine Taste halten, links aufs Intensitätsfeld tippen und den Finger langsam nach unten schieben.']},
+ {t:'qreg',p:{qNeed:0},h:['Register: Klangfarben','Mit diesen Schaltern wählt man die Klangfarbe. Man kann mehrere gleichzeitig einschalten.','Einzeln durchprobieren: Onde, Creux, Gambe, Nasillard.']},
+ {t:'q8 qS',p:{q8:1},h:['Octaviant und Souffle','Octaviant fügt die Oktave darüber hinzu, Souffle einen Hauch aus gefiltertem Rauschen, der der Tonhöhe folgt.','Souffle dazuschalten und auf dem Band gleiten.']},
+ {t:'qdif',p:{q8:0,qS:0},h:['Die Lautsprecher','Das Besondere der Ondes: Sie hat mehrere Lautsprecher mit ganz verschiedenem Charakter, die Diffuseurs. Der Spieler wechselt sie während des Spiels.','Die Lautsprecher-Schalter nacheinander ausprobieren.']},
+ {t:'qDR',p:{qDR:1},h:['Résonance','In diesem Lautsprecher schwingen Federn mit und erzeugen einen Nachhall.','Kurze Töne spielen und dem Nachklang lauschen.']},
+ {t:'qDPa',p:{qDR:0,qDPa:1},h:['Palme','Ein Lautsprecher mit Saiten, jede auf einen anderen Halbton gestimmt. Passt ein Ton zu einer Saite, schwingt sie mit: Resonanz.','Einzelne Töne spielen und hören, welche Saiten nachklingen.']},
+ {t:'qDM',p:{qDPa:0,qDM:1,qDP:0},h:['Métallique','Hier schwingt ein Gong als Lautsprecher. Seine Teilschwingungen passen nicht ganzzahlig zum Grundton, deshalb klingt es metallisch.','Kurze Töne spielen. Dann „Principal“ wieder dazuschalten.']},
+ {t:'qVol',p:{qDM:0,qDP:1},h:['Lautstärke','Hier regelst du die Gesamtlautstärke. Ein Begrenzer schützt Lautsprecher und Ohren.','Jetzt bist du dran: Wähle oben eine Klangvorlage, zum Beispiel „Messiaen-Klang“.']}
+];
+const TT=()=>isQ?TQ:isD?TDX:T;
+function loadVals(p){for(const k in p){V[k]=p[k];if(P[k])upd(k);apply(k)}updWheel('modw');save()}
+function step(i){
+ tour=i;document.body.classList.add('tour');$$('.spot').forEach(e=>e.classList.remove('spot'));
+ const L=TT(),s=L[i];if(isD&&V.d83&&i<L.length-2)set('d83',0);if(s.p)loadVals(s.p);if(s.op)renderOp(s.op);if(isD)setDView(s.view||'edit');$('#tourBtn').setAttribute('aria-pressed','true');
+ const els=s.t.split(' ').flatMap(t=>$$(`[data-tour~="${t}"]`)).map(e=>e.style.display==='contents'?[...e.children]:[e]).flat();
+ els.forEach(e=>e.classList.add('spot'));if(els[0])els[0].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+ $('#iT').textContent=s.h[0];$('#iX').textContent=s.h[1];$('#iTry').innerHTML='<strong>Probier mal</strong>';$('#iTry').append(s.h[2]);
+ $('#tN').textContent=`Schritt ${i+1} von ${L.length}`;$('#tPrev').disabled=i===0;$('#tNext').textContent=i===L.length-1?'Fertig':'Weiter';
+}
+function endTour(quiet){tour=-1;document.body.classList.remove('tour');$('#tourBtn').setAttribute('aria-pressed','false');$$('.spot').forEach(e=>e.classList.remove('spot'));if(!quiet)showHelp(isQ?'qwelcome':isD?'dwelcome':'kbd')}
+$('#tourBtn').onclick=()=>{init();tour>=0?endTour():step(0)};
+$('#tNext').onclick=()=>tour<TT().length-1?step(tour+1):endTour();
+$('#tPrev').onclick=()=>tour>0&&step(tour-1);
+$('#tEnd').onclick=endTour;
+
+/* ---------- Vorlagen ---------- */
+const PR={
+ 'Grundklang':{},
+ 'Bass':{o1range:1,o1wave:1,o2range:0,o2wave:1,o2det:.502,o3range:1,o3wave:2,o3det:.497,m1:.85,m2:.7,m3:.5,m3on:1,cutoff:.36,emph:.35,contour:.5,fA:.01,fD:.25,fS:.12,aA:.01,aD:.3,aS:.75,decayRel:0,keytrack:1},
+ 'Solostimme':{o1range:2,o1wave:1,o2range:2,o2wave:1,o2det:.508,o3range:3,o3wave:2,m3on:1,m3:.35,cutoff:.55,emph:.45,contour:.4,fA:.08,fD:.4,fS:.4,glideOn:1,glide:.28,aA:.03,aS:.9},
+ 'Zupfen':{o1wave:1,m2on:0,cutoff:.25,emph:.55,contour:.7,fA:0,fD:.25,fS:0,aA:0,aD:.38,aS:0,decayRel:1},
+ 'Flöte':{o1wave:0,m2on:0,mnon:1,mn:.18,cutoff:.5,emph:.1,contour:.2,fA:.12,aA:.14,aD:.3,aS:.85,decayRel:1,oscMod:1,o3range:0,o3det:.68,o3kb:0,m3on:0,modw:.3},
+ 'Wind':{m1on:0,m2on:0,m3on:0,mnon:1,mn:.9,cutoff:.45,emph:.75,contour:.25,fA:.6,fD:.6,fS:.5,aA:.5,aD:.6,aS:.9,decayRel:1,o3range:0,o3det:.25,o3kb:0,filtMod:1,modMix:0,modw:.7},
+ 'Sirene':{o1wave:2,m2on:0,o3range:0,o3det:.35,o3wave:0,o3kb:0,oscMod:1,modMix:0,modw:.85,cutoff:.8,contour:0,aS:1}
+};
+const PRQ={
+ 'Singende Welle':{},
+ 'Messiaen-Klang':{q8:1,qDPa:1,qVib:.5},
+ 'Cello':{qO:0,qG:1,qBright:.5,qVib:.45,qDR:1},
+ 'Klarinette':{qO:0,qC:1,qBright:.55},
+ 'Näselnd':{qO:0,qN:1,qBright:.7},
+ 'Wind':{qO:0,qS:1,qDR:1,qBright:.5},
+ 'Gong':{qDP:0,qDM:1}
+};
+const presets=()=>{$('#preset').innerHTML='<option value="">Klangvorschläge</option>'+Object.keys(isQ?PRQ:isD?PRD:PR).map(n=>`<option>${n}</option>`).join('')};
+const PD={
+ 'Grundklang':'Die Ausgangseinstellung: zwei Sägezähne, das Filter halb geöffnet. Ein guter Startpunkt zum Experimentieren.',
+ 'Bass':'Drei Oszillatoren in tiefen Lagen, leicht gegeneinander verstimmt, dazu ein Filter mit kurzem Anschlag. So klingen typische Basslinien in Funk und Elektropop.',
+ 'Solostimme':'Zwei leicht verstimmte Sägezähne mit Resonanz und Glide, also mit Gleiten zwischen den Tönen. So klingen die Synthesizer-Soli der 70er-Jahre.',
+ 'Zupfen':'Filter und Lautstärke klingen schnell ab, Sustain steht auf 0. Jeder Ton verklingt wie eine gezupfte Saite.',
+ 'Flöte':'Ein Dreieck mit etwas Rauschen als Atemgeräusch, einem weichen Einsatz und leichtem Vibrato von Osz 3.',
+ 'Wind':'Nur Rauschen durch ein resonantes Filter, das Osz 3 langsam auf- und zufährt. Die Tonhöhe spielt kaum eine Rolle.',
+ 'Sirene':'Ein Rechteck, dessen Tonhöhe Osz 3 langsam auf und ab zieht.',
+ 'Singende Welle':'Nur Onde: die reine Sinusschwingung, der bekannteste Klang der Ondes.',
+ 'Messiaen-Klang':'Onde und Octaviant über die Palme, mit kräftigem Seitenvibrato. Eine freie Annäherung an den schwebenden Ondes-Klang, keine Vorgabe aus einer Partitur.',
+ 'Cello':'Gambe, etwas abgedunkelt, mit Federhall. Mit Seitenvibrato gespielt klingt sie streicherartig.',
+ 'Klarinette':'Creux mit nur ungeraden Obertönen, wie bei der Klarinette.',
+ 'Näselnd':'Nasillard mit hervorgehobenem Formant, hell eingestellt.',
+ 'Gong':'Onde nur über den Métallique-Lautsprecher: Der Gong färbt jeden Ton metallisch.'
+};
+const PDQ={'Wind':'Souffle über den Federhall-Lautsprecher: Rauschen, das um die gespielte Tonhöhe herum gefiltert wird.'};
+$('#preset').onchange=e=>{const n=e.target.value;if(!n)return;init();loadVals(isQ?{...DQ,...PRQ[n]}:isD?{...dxPatch(PRD[n]),d83:V.d83}:{...DS,...PR[n]});if(isD)renderOp(dSel);e.target.value='';
+ if(tour<0){$('#iT').textContent='Klangvorschlag: '+n;$('#iX').textContent=isD?PDD[n]:(isQ&&PDQ[n])||PD[n]||'';$('#iTry').innerHTML='<strong>Hinweis</strong>';$('#iTry').append(isD?'Eine eigene Annäherung an den Werksklang, keine Kopie der Originaldaten.':'Eine eigene Einstellung als Startpunkt, keine Werksklänge: Die Originalinstrumente hatten keine Speicher.')}};
+
+/* ---------- Wächter: ungültige Werte im Klangweg ---------- */
+let buf=null;
+setInterval(()=>{if(!A)return;if(!buf)buf=new Float32Array(A.an.fftSize);A.an.getFloatTimeDomainData(buf);for(let i=0;i<buf.length;i+=4)if(!Number.isFinite(buf[i])){rebuildOut();break}},250);
+
+/* ---------- MIDI ---------- */
+const chip=$('#midi');
+function initMidi(){
+ if(!navigator.requestMIDIAccess){chip.textContent='MIDI: nicht in diesem Browser';return}
+ navigator.requestMIDIAccess({sysex:false}).then(m=>{
+  const hook=()=>{const ins=[...m.inputs.values()];ins.forEach(i=>i.onmidimessage=msg);chip.classList.toggle('ok',ins.length>0);chip.textContent=ins.length?'MIDI: '+ins.map(i=>i.name).join(', '):'MIDI: kein Keyboard'};
+  hook();m.onstatechange=hook;
+ },()=>{chip.textContent='MIDI: nicht erlaubt'});
+}
+function msg(e){const[s,a,b]=e.data,t=s&0xf0;
+ if(t===0x90&&b>0){midiOn.add(a);noteOn(a,b/127)}else if(t===0x80||(t===0x90&&b===0)){midiOn.delete(a);noteOff(a)}
+ else if(t===0xb0&&a===1){const k=isD?'dModw':'modw';V[k]=b/127;apply(k);updWheel('modw')}
+ else if(t===0xe0)setBend((((b<<7)|a)-8192)/8192);
+}
+chip.textContent='MIDI: nach dem Start';if(!navigator.requestMIDIAccess)chip.style.display='none';
+
+/* ---------- Start ---------- */
+/* ---------- Ondes Martenot: Spielflächen ---------- */
+let qBase=48,qOct=2,qInt=null,qHi=null,qPitch=60,qC=[];try{qOct=+localStorage.getItem('sw-qo')||2}catch(e){}
+const qkeys=$('#qkeys'),rib=$('#ribbon'),ring=$('#ring'),pad=$('#qpad'),qT=new Map(),qExt=[];
+const isW=n=>![1,3,6,8,10].includes(n%12);
+function qBuild(){
+ const nW=qOct===3?22:15,wh=[];let n=qBase;while(wh.length<nW){if(isW(n))wh.push(n);n++}
+ const ww=100/nW,W=qkeys.clientWidth;let h='';qC=[];
+ wh.forEach((m,i)=>{const c=m%12===0;h+=`<div class="key wk${c?' c':''}" data-n="${m}">${c?'C'+(m/12-1):NW[[0,2,4,5,7,9,11].indexOf(m%12)]}</div>`;qC.push({n:m,x:(i+.5)*W/nW})});
+ wh.forEach((m,i)=>{if([0,2,5,7,9].includes(m%12)&&i<nW-1){h+=`<div class="key bk" data-n="${m+1}" style="left:calc(${(i+1)*ww}% - ${ww*.32}%);width:${ww*.64}%"></div>`;qC.push({n:m+1,x:(i+1)*W/nW})}});
+ qC.sort((a,b)=>a.x-b.x);qkeys.innerHTML=h;
+ $('#ticks').innerHTML=qC.map(c=>`<div class="tk ${isW(c.n)?'w':'b'}" style="left:${c.x.toFixed(1)}px">${c.n%12===0?'<em>C'+(c.n/12-1)+'</em>':''}</div>`).join('');
+ $('#qLbl').textContent='ab C'+(qBase/12-1);$('#qSzT').textContent=qOct+' Okt.';qMark();
+}
+new ResizeObserver(()=>{if(isQ)qBuild()}).observe(qkeys);
+function xToSemi(x){const c=qC,L=c.length-1;if(L<1)return 60;if(x<=c[0].x)return Math.max(c[0].n-.5,c[0].n-(c[0].x-x)/(c[1].x-c[0].x));if(x>=c[L].x)return Math.min(c[L].n+.5,c[L].n+(x-c[L].x)/(c[L].x-c[L-1].x));for(let i=0;i<L;i++)if(x<=c[i+1].x)return c[i].n+(x-c[i].x)/(c[i+1].x-c[i].x)*(c[i+1].n-c[i].n);return 60}
+function semiToX(s){const c=qC,L=c.length-1;if(L<1)return 0;if(s<=c[0].n)return c[0].x-(c[0].n-s)*(c[1].x-c[0].x);if(s>=c[L].n)return c[L].x+(s-c[L].n)*(c[L].x-c[L-1].x);for(let i=0;i<L;i++)if(s<=c[i+1].n)return c[i].x+(s-c[i].n)/(c[i+1].n-c[i].n)*(c[i+1].x-c[i].x);return 0}
+function qMark(){$$('#qkeys .key').forEach(k=>k.classList.toggle('on',+k.dataset.n===qHi));ring.style.left=cl(semiToX(qPitch),0,rib.clientWidth)+'px'}
+function qSet(s,smooth){s=cl(s,21,108);qPitch=s;if(Q){Q.cents.offset.setTargetAtTime((s-60)*100,ctx.currentTime,smooth?.004:.0006);qFilt()}}
+function qAmp(){if(!Q)return;const act=qT.size>0||qExt.length>0;const l=V.qNeed?(qInt??0):(act||qInt!=null?(qInt??.75):0);Q.vca.gain.setTargetAtTime(l*l,ctx.currentTime,.012)}
+function qTop(){const ent=[...qT.values()],last=ent[ent.length-1];if(last){qSet(last.s,last.t==='r');qHi=last.t==='k'?last.n:null}else if(qExt.length){qSet(qExt[qExt.length-1]);qHi=qExt[qExt.length-1]}else qHi=null;qMark();qAmp()}
+function qNoteOn(n){const i=qExt.indexOf(n);if(i>=0)qExt.splice(i,1);qExt.push(n);qSet(n);qHi=n;qMark();qAmp()}
+function qNoteOff(n){const i=qExt.indexOf(n);if(i<0)return;qExt.splice(i,1);qTop()}
+qkeys.addEventListener('pointerdown',e=>{e.preventDefault();const k=e.target.closest('.key');if(!k)return;qkeys.setPointerCapture(e.pointerId);const r=k.getBoundingClientRect(),n=+k.dataset.n;qT.delete(e.pointerId);qT.set(e.pointerId,{t:'k',n,s:n,x0:e.clientX,w:r.width});if(Q)Q.vib.offset.setTargetAtTime(0,ctx.currentTime,.005);qTop()});
+const qAt=(x,y)=>{const el=document.elementFromPoint(x,y),k=el&&el.closest('.key');return k&&qkeys.contains(k)?k:null};
+qkeys.addEventListener('pointermove',e=>{const d=qT.get(e.pointerId);if(!d||d.t!=='k')return;
+ const k=qAt(e.clientX,e.clientY);
+ if(k&&+k.dataset.n!==d.n&&qAt(e.clientX-7,e.clientY)===k&&qAt(e.clientX+7,e.clientY)===k){d.n=d.s=+k.dataset.n;d.x0=e.clientX;d.w=k.getBoundingClientRect().width;if(Q)Q.vib.offset.setTargetAtTime(0,ctx.currentTime,.004);const ent=[...qT.values()];if(ent[ent.length-1]===d){qSet(d.s);qHi=d.n;qMark()}return}
+ if(Q)Q.vib.offset.setTargetAtTime(cl((e.clientX-d.x0)/(d.w*.45),-1,1)*V.qVib*100,ctx.currentTime,.008)});
+const qUpK=e=>{if(!qT.has(e.pointerId))return;qT.delete(e.pointerId);if(Q&&![...qT.values()].some(d=>d.t==='k'))Q.vib.offset.setTargetAtTime(0,ctx.currentTime,.02);qTop()};
+qkeys.addEventListener('pointerup',qUpK);qkeys.addEventListener('pointercancel',qUpK);
+const ribX=e=>xToSemi(e.clientX-rib.getBoundingClientRect().left);
+rib.addEventListener('pointerdown',e=>{e.preventDefault();rib.setPointerCapture(e.pointerId);qT.delete(e.pointerId);qT.set(e.pointerId,{t:'r',s:ribX(e)});rib.classList.add('on');qTop()});
+rib.addEventListener('pointermove',e=>{const d=qT.get(e.pointerId);if(!d||d.t!=='r')return;d.s=ribX(e);const ent=[...qT.values()];if(ent[ent.length-1]===d){qSet(d.s,true);qMark()}});
+const qUpR=e=>{if(!qT.has(e.pointerId))return;qT.delete(e.pointerId);rib.classList.toggle('on',[...qT.values()].some(d=>d.t==='r'));qTop()};
+rib.addEventListener('pointerup',qUpR);rib.addEventListener('pointercancel',qUpR);
+function padSet(e){const r=pad.getBoundingClientRect(),v=e.pointerType==='pen'&&e.pressure>0?e.pressure:cl((e.clientY-r.top)/r.height);qInt=v;pad.firstElementChild.style.height=v*100+'%';$('#qlvl').textContent=de(v*100)+' %';qAmp()}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);pad._d=1;padSet(e)});
+pad.addEventListener('pointermove',e=>{if(pad._d)padSet(e)});
+const padUp=()=>{pad._d=0;qInt=null;pad.firstElementChild.style.height='0';$('#qlvl').textContent='–';qAmp()};
+pad.addEventListener('pointerup',padUp);pad.addEventListener('pointercancel',padUp);
+$('#qSz').onclick=()=>{qOct=qOct===2?3:2;try{localStorage.setItem('sw-qo',qOct)}catch(e){}qBuild()};
+$('#qUp').onclick=()=>{qBase=Math.min(84,qBase+12);qBuild()};
+$('#qDn').onclick=()=>{qBase=Math.max(24,qBase-12);qBuild()};
+
+/* ---------- DX7: FM-Klangerzeugung ---------- */
+const ALG=[['21 43 54 65','13',6],['21 43 54 65','13',2],['21 32 54 65','14',6],['21 32 54 65','14',6],['21 43 65','135',6],['21 43 65','135',6],['21 43 53 65','13',6],['21 43 53 65','13',4],['21 43 53 65','13',2],['21 32 54 64','14',3],['21 32 54 64','14',6],['21 43 53 63','13',2],['21 43 53 63','13',6],['21 43 54 64','13',6],['21 43 54 64','13',2],['21 31 43 51 65','1',6],['21 31 43 51 65','1',2],['21 31 41 54 65','1',3],['21 32 64 65','145',6],['31 32 54 64','124',3],['31 32 64 65','1245',3],['21 63 64 65','1345',6],['32 64 65','1245',6],['63 64 65','12345',6],['64 65','12345',6],['32 54 64','124',6],['32 54 64','124',3],['21 43 54','136',5],['43 65','1235',6],['43 54','1236',5],['65','12345',6],['','123456',6]]
+ .map(([e,c,fb])=>({e:e?e.split(' ').map(s=>[+s[0],+s[1]]):[],c:c.split('').map(Number),fb}));
+const egT=r=>38*Math.pow(2,-r/7.5), lvA=l=>l<=0?0:Math.pow(2,(l-99)/8);
+function buildDX(c,out){
+ const g=(v=1)=>{const n=c.createGain();n.gain.value=v;return n};
+ const d={};d.bus=g(.3);d.trem=g(1);d.master=g(0);d.bus.connect(d.trem);d.trem.connect(d.master);d.master.connect(out);
+ d.lfo=c.createOscillator();d.lfo.start();d.lfoP=g(0);d.lfoA=g(0);d.lfo.connect(d.lfoP);d.lfo.connect(d.lfoA);d.lfoA.connect(d.trem.gain);
+ d.bend=c.createConstantSource();d.bend.offset.value=0;d.bend.start();d.pitch=g();d.bend.connect(d.pitch);d.lfoP.connect(d.pitch);
+ d.fbw=[null];
+ for(let fb=1;fb<8;fb++){const N=1024,beta=Math.PI*Math.pow(2,fb-7),y=new Float32Array(N);let p1=0,p2=0;
+  for(let pass=0;pass<4;pass++)for(let k=0;k<N;k++){const v=Math.sin(2*Math.PI*k/N+beta*(p1+p2)/2);p2=p1;p1=v;y[k]=v}
+  const HN=48,re=new Float32Array(HN),im=new Float32Array(HN);
+  for(let h=1;h<HN;h++){let a=0,b=0;for(let k=0;k<N;k++){const ph=2*Math.PI*h*k/N;a+=y[k]*Math.cos(ph);b+=y[k]*Math.sin(ph)}re[h]=a*2/N;im[h]=b*2/N}
+  d.fbw.push(c.createPeriodicWave(re,im,{disableNormalization:true}))}
+ return d;
+}
+function dxOn(n,vel){
+ if(!DX)return;dxOff(n,true);if(dV.size>=16)dxOff(dV.keys().next().value,true);
+ const c=ctx,t=c.currentTime+.003,a=ALGS(),fb=raw('dFb'),f0=440*Math.pow(2,(n-69)/12),ops=[null],v={ops,n};
+ for(let i=1;i<=6;i++){
+  const q=k=>raw('d'+i+k),ratio=(q('R')===0?.5:q('R'))*(1+q('F')/100);
+  const o=c.createOscillator();if(i===a.fb&&fb)o.setPeriodicWave(DX.fbw[fb]);else o.type='sine';
+  o.frequency.value=f0*ratio;o.detune.value=(q('D')-7)*1.5;DX.pitch.connect(o.detune);
+  const e=c.createGain();e.gain.value=0;o.connect(e);
+  const amp=V['d'+i+'on']&&q('L')>0?lvA(q('L'))*Math.pow(10,-(q('V')/7)*(1-vel)*1.4):0;
+  const ks=Math.pow(2,-q('K')/7*(n-60)/24);
+  ops.push({o,e,amp,ks,f:f0*ratio,rs:[q('r1'),q('r2'),q('r3'),q('r4')],ls:[q('l1'),q('l2'),q('l3'),q('l4')]});
+ }
+ a.e.forEach(([m,tg])=>{const gg=c.createGain();gg.gain.value=13*ops[m].f;ops[m].e.connect(gg);gg.connect(ops[tg].o.frequency)});
+ v.out=c.createGain();v.out.gain.value=1/Math.sqrt(a.c.length);a.c.forEach(ci=>ops[ci].e.connect(v.out));v.out.connect(DX.bus);v.car=a.c;
+ ops.forEach(op=>{if(!op)return;const p=op.e.gain;op.o.start(t);if(!op.amp)return;let tt=t;
+  p.setValueAtTime(lvA(op.ls[3])*op.amp,t);tt+=egT(op.rs[0])*op.ks;p.linearRampToValueAtTime(lvA(op.ls[0])*op.amp,tt);
+  p.setTargetAtTime(lvA(op.ls[1])*op.amp,tt,egT(op.rs[1])*op.ks/3);tt+=egT(op.rs[1])*op.ks;
+  p.setTargetAtTime(lvA(op.ls[2])*op.amp,tt,egT(op.rs[2])*op.ks/3)});
+ const pl=[1,2,3,4].map(j=>raw('dPl'+j)),pr=[1,2,3,4].map(j=>raw('dPr'+j)),pc=x=>(x-50)*96;
+ if(pl.some(x=>x!==50)){const pg=c.createConstantSource(),pp=pg.offset;pp.value=pc(pl[3]);let tt=t;pp.setValueAtTime(pc(pl[3]),t);
+  [0,1,2].forEach(j=>{tt+=egT(pr[j]);pp.linearRampToValueAtTime(pc(pl[j]),tt)});pg.start(t);ops.forEach(op=>{if(op)pg.connect(op.o.detune)});v.peg=pg;v.pr4=pr[3];v.pl4=pc(pl[3])}
+ dV.set(n,v);mark();
+}
+function dxOff(n,quick){
+ const v=dV.get(n);if(!v)return;dV.delete(n);if(!ctx){mark();return}
+ const t=ctx.currentTime;let end=.05;
+ v.ops.forEach((op,i)=>{if(!op)return;hold(op.e.gain,t);const r=quick?.012:egT(op.rs[3])*op.ks;op.e.gain.setTargetAtTime(lvA(op.ls[3])*op.amp,t,r/4);if(v.car.includes(i))end=Math.max(end,r*1.6)});
+ end=Math.min(end,12);v.ops.forEach(op=>{if(op)try{op.o.stop(t+end+.05)}catch(e){}});
+ if(v.peg){hold(v.peg.offset,t);v.peg.offset.linearRampToValueAtTime(v.pl4,t+(quick?.01:egT(v.pr4)));try{v.peg.stop(t+end+.05)}catch(e){}}
+ setTimeout(()=>{v.ops.forEach(op=>{if(op)try{DX.pitch.disconnect(op.o.detune)}catch(e){}});try{v.out.disconnect()}catch(e){}},(end+.3)*1000);
+ mark();
+}
+function dxAllOff(){[...dV.keys()].forEach(n=>dxOff(n,true));mark()}
+const ALGS=()=>ALG[raw('dAlg')];
+function applyD(id){
+ const v=V[id];
+ if(id==='d83'){$('#dpanel').classList.toggle('v83',!!v);$('#y83').setAttribute('aria-pressed',!!v);lcd();return}
+ if(id==='dAlg'||id==='dFb'){drawDiag();opTitle()}
+ else if(/^d[1-6]/.test(id)){if(+id[1]===dSel&&/[rl]\d$/.test(id))drawEG();if(/L$|on$/.test(id))drawDiag()}
+ lcd();if(!DX)return;const now=ctx.currentTime;
+ if(id==='dLw')DX.lfo.type=['sine','triangle','sawtooth','square'][v];
+ else if(id==='dLs')DX.lfo.frequency.setTargetAtTime(lfoHz(v),now,.05);
+ else if(id==='dLp'||id==='dModw')DX.lfoP.gain.setTargetAtTime(Math.pow(raw('dLp')/99,2)*1200+Math.pow(V.dModw||0,2)*50,now,.02);
+ else if(id==='dLa'){const x=raw('dLa')/99*.45;DX.lfoA.gain.setTargetAtTime(x,now,.02);DX.trem.gain.setTargetAtTime(1-x,now,.02)}
+ else if(id==='dVol')DX.master.gain.setTargetAtTime(isD?v*v:0,now,.02);
+}
+
+/* ---------- DX7: Bedienfeld ---------- */
+$('#dpanel').innerHTML=`
+<section class="mod m-alg" data-tour="dalg"><h2>Algorithmus <span>▸</span></h2><div class="algw"><div class="grid" style="--n:1">${K('dAlg')}${K('dFb')}</div><svg id="dDiag" data-help="ddiag" data-tour="ddiag"></svg></div></section>
+<section class="mod m-op" data-tour="dop"><h2 id="dOpT">Operator 1</h2><div class="grid" id="dOpG" style="--n:6"></div></section>
+<section class="mod m-lfo" data-tour="dlfo"><h2>LFO, Tonhöhe, Ausgang</h2><div class="grid" style="--n:4">${C('dLw')}${K('dLs')}${K('dLp')}${K('dLa')}${K('dVol')}<span></span><div class="sub" data-help="dPr">Tonhöhen-<br>Hüllkurve ↓</div>${K('dPr1')}${K('dPr2')}${K('dPr3')}${K('dPr4')}${K('dPl1')}${K('dPl2')}${K('dPl3')}${K('dPl4')}</div></section>
+<section class="mod m-mem" data-tour="dmem" data-help="dmem"><h2>Klangspeicher <span>ein Tipp ruft einen Klang auf</span></h2>
+ <div class="memtop"><div class="seg" id="memSrc"><button data-src="I">Intern</button><button data-src="1">ROM 1</button><button data-src="2">ROM 2</button></div><div class="seg" id="memBank"><button data-bk="A">Bank A</button><button data-bk="B">Bank B</button></div><span class="sp"></span><button class="btn" id="memInit" data-help="dinit">Neuer Klang</button><button class="btn" id="memFac" data-help="dfac">Werksklänge laden</button><button class="btn" id="memStore" data-help="dstore">Speichern</button></div>
+ <div class="memg" id="memG"></div></section>
+<section class="mod m-83" data-tour="d83p"><h2>Bedienung wie 1983 <span>ein Schieber für alle Werte</span></h2><div class="w83">
+ <div class="lcdw"><pre class="lcd" id="lcd" data-help="d83"></pre><div class="dsl" data-help="d83s"><button class="btn" id="d83m" aria-label="Wert minus 1">−1</button><input type="range" id="d83s" min="0" max="99" step="1"><button class="btn" id="d83p" aria-label="Wert plus 1">+1</button></div></div>
+ <div class="c83"><div class="r83"><div class="seg" id="s83" data-help="d83p"><button data-s="I">INTERNAL</button><button data-s="C">CARTRIDGE</button></div><div class="seg" id="c83" data-help="d83p"><button data-cart="1">ROM 1</button><button data-cart="2">ROM 2</button></div><div class="seg" id="k83" data-help="d83p"><button data-bk="A">A</button><button data-bk="B">B</button></div><span class="sp"></span><button class="btn" id="st83" data-help="dstore" aria-pressed="false">STORE</button></div><div class="b83" id="b83"></div></div>
+</div></section>`;
+const OPG=i=>[`d${i}on`,`d${i}R`,`d${i}F`,`d${i}D`,`d${i}L`,`d${i}V`];
+function renderOp(i){
+ dSel=i;const k=s=>'d'+i+s;
+ $('#dOpG').innerHTML=Sw(k('on'))+K(k('R'))+K(k('F'))+K(k('D'))+K(k('L'))+K(k('V'))+
+  `<div class="egw" data-help="dEG" data-tour="dEG"><svg id="dEG"></svg></div>`+
+  K(k('r1'))+K(k('r2'))+K(k('r3'))+K(k('r4'))+K(k('K'))+'<span></span>'+K(k('l1'))+K(k('l2'))+K(k('l3'))+K(k('l4'));
+ for(const id in P)if(id.startsWith('d'+i))upd(id);
+ opTitle();drawEG();drawDiag();lcd();
+}
+function opTitle(){const car=ALGS().c.includes(dSel);$('#dOpT').innerHTML=`Operator ${dSel} <span>${car?'Träger: hörbar':'Modulator: formt den Klang'}</span>`}
+function drawDiag(){
+ const s=$('#dDiag');if(!s||!s.clientWidth)return;const W=s.clientWidth,Hh=s.clientHeight,a=ALGS(),mods={};
+ for(let o=1;o<=6;o++)mods[o]=[];a.e.forEach(([m,t])=>mods[t].push(m));
+ const pos={},placed=new Set();let col=0,maxL=0;
+ const place=(o,x,l)=>{placed.add(o);pos[o]={x,l};maxL=Math.max(maxL,l);let cx=x,used=0;mods[o].slice().sort((p,q)=>p-q).forEach(m=>{if(placed.has(m))return;const w=place(m,cx,l+1);cx+=w;used+=w});pos[o].x=used?x+(used-1)/2:x;return Math.max(1,used)};
+ a.c.forEach(c=>{col+=place(c,col,0)});
+ const cw=W/col,rows=Math.max(3,maxL),bw=Math.min(46,cw*.78),bh=34,base=Hh-52,dy=Math.min(70,(base-bh-6)/rows);
+ const X=o=>(pos[o].x+.5)*cw,Y=o=>base-pos[o].l*dy;let h='';
+ h+=`<line x1="${X(a.c[0])}" x2="${X(a.c[a.c.length-1])}" y1="${base+bh/2+14}" y2="${base+bh/2+14}" class="ln out"/>`;
+ a.c.forEach(o=>{h+=`<line x1="${X(o)}" x2="${X(o)}" y1="${base+bh/2}" y2="${base+bh/2+14}" class="ln out"/>`});
+ h+=`<text x="${W/2}" y="${Hh-6}" class="dl">zum Ausgang</text>`;
+ a.e.forEach(([m,t])=>{const x1=X(m),y1=Y(m)+bh/2,x2=X(t),y2=Y(t)-bh/2;h+=x1===x2?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="ln"/>`:`<polyline points="${x1},${y1} ${x1},${(y1+y2)/2} ${x2},${(y1+y2)/2} ${x2},${y2}" class="ln"/>`});
+ if(raw('dFb')>0){const o=a.fb,x=X(o)+bw/2,y=Y(o);h+=`<path d="M${x} ${y} h9 V${y-bh/2-9} H${X(o)} V${y-bh/2}" class="ln fb"/>`}
+ for(let o=1;o<=6;o++){const x=X(o)-bw/2,y=Y(o)-bh/2,car=a.c.includes(o),L=raw('d'+o+'L')/99*(V['d'+o+'on']?1:0);
+  h+=`<g data-op="${o}" class="op${car?' car':''}${o===dSel?' sel':''}"><rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" class="bx"/><rect x="${x+3}" y="${y+bh-3-L*(bh-6)}" width="${bw-6}" height="${L*(bh-6)}" rx="3" class="lv"/><text x="${x+bw/2}" y="${y+bh/2+6}" class="nm">${o}</text></g>`}
+ s.innerHTML=h;
+}
+function drawEG(){
+ const s=$('#dEG');if(!s||!s.clientWidth)return;const W=s.clientWidth,Hh=s.clientHeight,q=k=>raw('d'+dSel+k);
+ const ws=[1,2,3].map(j=>.25+Math.log1p(egT(q('r'+j))*4)),wr=.25+Math.log1p(egT(q('r4'))*4),hold=1.6,tot=ws[0]+ws[1]+ws[2]+hold+wr,sx=(W-16)/tot;
+ const Yv=l=>Hh-8-l/99*(Hh-20);let x=8,pts=[[x,Yv(q('l4'))]];
+ [1,2,3].forEach((j,k)=>{x+=ws[k]*sx;pts.push([x,Yv(q('l'+j))])});x+=hold*sx;pts.push([x,Yv(q('l3'))]);const xr=x;x+=wr*sx;pts.push([x,Yv(q('l4'))]);
+ s.innerHTML=`<line x1="${xr}" x2="${xr}" y1="6" y2="${Hh-4}" class="rel"/><text x="${xr-4}" y="16" class="dl" text-anchor="end">Taste los</text><polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="eg"/>`+pts.slice(1,4).map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" class="egp"/><text x="${p[0]}" y="${Hh-2}" class="dl">${k+1}</text>`).join('');
+}
+new ResizeObserver(()=>{if(isD){drawDiag();drawEG()}}).observe($('#dpanel'));
+$('#dDiag').addEventListener('click',e=>{const g=e.target.closest('[data-op]');if(g)renderOp(+g.dataset.op)});
+
+/* ---------- DX7: Bedienung wie 1983 ---------- */
+const B83=[['ALGORITHMUS','Algorith\u00ADmus',()=>'dAlg'],['FEEDBACK','Feedback',()=>'dFb'],['LFO WELLE','LFO-Welle',()=>'dLw'],['LFO TEMPO','LFO-Tempo',()=>'dLs'],['VIBRATO','Vibrato',()=>'dLp'],['TREMOLO','Tremolo',()=>'dLa'],['OP EIN/AUS','Op an/aus',()=>`d${dSel}on`],['VERHAELTNIS','Verhältnis',()=>`d${dSel}R`],
+ ['FEIN','Fein',()=>`d${dSel}F`],['VERSTIMMUNG','Verstim\u00ADmung',()=>`d${dSel}D`],['EG RATE','EG-Rate',()=>`d${dSel}r${egI}`],['EG PEGEL','EG-Pegel',()=>`d${dSel}l${egI}`],['TEMPO-SKAL','Tempo-Skal.',()=>`d${dSel}K`],['PEGEL','Pegel',()=>`d${dSel}L`],['ANSCHLAG','Anschlag',()=>`d${dSel}V`],['OP WAHL','Operator ▸',null]];
+let b83=0,egI=1;
+function b83Render(){const el=$('#b83');el.classList.toggle('p32',v83m==='play');el.innerHTML=v83m==='play'?Array.from({length:32},(_,i)=>`<button data-p="${i}" data-help="d83p" class="${dCur===ck(mSrc,mBk,i)?'sel':''}"><b>${i+1}</b></button>`).join(''):B83.map((b,i)=>`<button data-b="${i}" data-help="d83b"><b>${i+1}</b>${b[1]}</button>`).join('')}
+function nSteps(id){const p=P[id];return p.t==='k'?(p.n||100):p.t==='s'?2:p.o.length}
+function raw(id){const p=P[id];return p.t==='k'?Math.round(V[id]*((p.n||100)-1)):V[id]}
+function setRaw(id,r){const p=P[id],n=nSteps(id);r=Math.max(0,Math.min(n-1,r));set(id,p.t==='k'?r/(n-1):r)}
+function lcd(){
+ const el=$('#lcd');if(!el)return;
+ if(v83m==='play'&&storeMode){el.textContent='MEMORY STORE\nWHICH MEMORY?';return}
+ if(v83m==='play'){const i=dCur&&dCur.startsWith(mSrc==='I'?'I':mSrc+mBk)?+dCur.split(':')[1]:-1;el.textContent=(mSrc==='I'?'INTERNAL':'CARTRIDGE ROM'+mSrc+mBk).slice(0,16)+'\n'+(i>=0?String(i+1).padStart(2,'0')+' '+memList()[i][0]:dCur?'--':'INIT VOICE');return}
+ const b=B83[b83],id=b[2]?b[2]():null,pat=[1,2,3,4,5,6].map(i=>V['d'+i+'on']?1:0).join('');
+ const p=id&&P[id],val=!id?dSel:p.t==='k'?(id==='dAlg'?raw(id)+1:id.endsWith('R')||id.endsWith('F')?P[id].f(V[id]).replace('× ',''):id.endsWith('D')?raw(id)-7:raw(id)):p.t==='s'?(V[id]?'EIN':'AUS'):p.o[V[id]].toUpperCase();
+ const nm=b[0]+(b83===10||b83===11?' '+egI:'');
+ el.textContent=(`ALG${String(raw('dAlg')+1).padStart(2,'0')} OP${dSel} ${pat}`).slice(0,16)+'\n'+(nm+'='+val).slice(0,16);
+ if(v83m==='edit')$$('#b83 button').forEach((x,i)=>x.classList.toggle('sel',i===b83));
+ const s=$('#d83s');if(id){s.max=nSteps(id)-1;s.value=raw(id)}else{s.max=5;s.value=dSel-1}
+}
+$('#b83').addEventListener('click',e=>{const pz=e.target.closest('[data-p]');if(pz){init();loadVoice(+pz.dataset.p);return}const x=e.target.closest('[data-b]');if(!x)return;const i=+x.dataset.b;
+ if(i===15){renderOp(dSel%6+1);b83=b83===15?13:b83}else{if(i===b83&&(i===10||i===11))egI=egI%4+1;b83=i}lcd()});
+const cur83=()=>B83[b83][2]?B83[b83][2]():null;
+$('#d83s').addEventListener('input',e=>{const id=cur83();if(id)setRaw(id,+e.target.value);else renderOp(+e.target.value+1)});
+$('#d83m').onclick=()=>{const id=cur83();if(id)setRaw(id,raw(id)-1)};
+$('#d83p').onclick=()=>{const id=cur83();if(id)setRaw(id,raw(id)+1)};
+
+
+/* ---------- DX7: Klangspeicher (Intern, ROM 1, ROM 2) ---------- */
+const E0=[99,99,99,99,99,99,99,0];
+const eg=(r1,r2,r3,r4,l1,l2,l3,l4=0)=>[r1,r2,r3,r4,l1,l2,l3,l4];
+const RT=x=>x<1?[0,Math.round((x/.5-1)*100)]:[Math.floor(x),Math.round((x/Math.floor(x)-1)*100)];
+const O=(x,D,L,Vs,K,e)=>{const[c,f]=RT(x);return[c,Math.min(99,f),D,L,Vs,K,...e.map(v=>Math.max(0,Math.min(99,v)))]};
+const OFF=O(1,0,0,0,0,E0);
+const mk=(alg,fb,ops,lfo,peg)=>({alg,fb,lfo:lfo||[0,60,0,0],peg:peg||null,ops:ops.concat([OFF,OFF,OFF,OFF,OFF,OFF]).slice(0,6)});
+const X=(p,lfo,peg)=>{if(lfo)p.lfo=lfo;if(peg)p.peg=peg;return p};
+const RC={
+ brass:(o={})=>{const{a=72,b=82,d=3,s=96,vib=6,br=0,fb=7,r=71,m2=1}=o,ce=eg(a,76,99,r,99,88,s);return mk(22,fb,[O(1,0,99,1,1,ce),O(1,0,b,3,1,eg(a-10,51,29,r,82,95,96)),O(1,-d,92,1,1,ce),O(1,d,92,1,1,ce),O(m2,0,88,1,1,ce),O(1,0,74+br,2,1,eg(a+5,36,41,r,99,98,98))],[0,62,vib,0])},
+ strings:(o={})=>{const{a=45,b=70,d=4,vib=12,oct=0,r=45,fb=6,bl=72}=o,ce=eg(a,50,99,r,99,95,95),me=eg(a,40,99,r,99,90,90);return mk(22,fb,[O(1,0,99,0,1,ce),O(1,0,b,0,1,me),O(1,-d,99,0,1,ce),O(1,d,99,0,1,ce),O(oct?2:1,0,86,0,1,ce),O(1,0,bl,0,1,me)],[0,64,vib,0])},
+ ep:(o={})=>{const{t=14,tl=68,bk=72,bd=60,dc=25,dt=3,tr=0}=o;return mk(5,6,[O(1,dt,99,2,3,eg(96,dc,dc,67,99,75,0)),O(1,0,bd,7,3,eg(95,50,35,78,99,75,0)),O(1,0,99,2,3,eg(95,dc-5,20,50,99,95,0)),O(1,0,bk,6,3,eg(95,29,20,50,99,95,0)),O(1,-2,80,0,3,eg(95,dc-5,20,50,99,95,0)),O(t,0,tl,6,3,eg(99,52,35,60,99,0,0))],[1,66,0,tr])},
+ piano:(o={})=>{const{dc=30,br=72,dt=2,hd=0,hm=7,c3=1}=o;return mk(5,0,[O(1,dt,99,2,3,eg(95,dc,dc,60,99,80,0)),O(1,0,br,6,3,eg(95,dc+20,dc+10,60,99,70,0)),O(c3,-dt,95,2,3,eg(95,dc,dc,60,99,80,0)),O(3,0,br-14+hd*6,6,3,eg(95,dc+30,dc+15,60,99,60,0)),O(1,0,85,2,3,eg(95,dc+5,dc,60,99,75,0)),O(hm,0,52+hd*8,7,3,eg(99,70,50,60,99,0,0))])},
+ organ:(o={})=>{const{rs=[.5,1,1.5,2,4,8],ls=[90,99,80,86,78,70],a=99,r=85,vib=0,tr=0,fb=0,ck=0}=o,ops=rs.map((x,i)=>O(x,0,ls[i],0,0,eg(a,99,99,r,99,99,99)));if(ck)ops[5]=O(8,0,72,0,0,eg(99,80,50,99,99,0,0));return mk(32,fb,ops,[0,66,vib,tr])},
+ pluck:(o={})=>{const{c=1,m=3,ml=78,dc=40,md=60,c2=1,l2=88,m2=1,ml2=70,fb=0,dt=2,K=2,vib=0}=o;return mk(5,fb,[O(c,0,99,3,K,eg(99,dc,dc-10,60,99,60,0)),O(m,0,ml,6,K,eg(99,md,md-10,60,99,40,0)),O(c2,dt,l2,3,K,eg(99,dc+5,dc-5,60,99,60,0)),O(m2,0,ml2,6,K,eg(99,md+5,md-5,60,99,30,0))],[0,66,vib,0])},
+ bass:(o={})=>{const{c=.5,m=.5,ml=82,dc=45,s=85,m2=3,ml2=70,fb=4,K=2}=o;return mk(5,fb,[O(c,0,99,2,K,eg(99,dc,30,70,99,s,s-5)),O(m,0,ml,6,K,eg(99,dc+15,30,70,99,60,40)),O(c*2,2,85,2,K,eg(99,dc+5,30,70,99,80,70)),O(m2,0,ml2,7,K,eg(99,75,40,70,99,30,0))])},
+ mallet:(o={})=>{const{c=1,m=4,ml=72,dc=48,md=75,c2=4,l2=72,m2=1,ml2=60,tr=0,K=2,fb=0,dt=0,vib=0}=o;return mk(5,fb,[O(c,0,99,3,K,eg(99,dc,40,50,99,0,0)),O(m,0,ml,6,K,eg(99,md,50,50,99,0,0)),O(c2,dt,l2,3,K,eg(99,dc+17,50,50,99,0,0)),O(m2,0,ml2,5,K,eg(99,md-5,50,50,99,0,0))],[0,70,vib,tr])},
+ bell:(o={})=>{const{rs=[1,3.5,2,5.4,7,3.5],ls=[99,76,85,70,72,60],dc=30,K=1,fb=0,vib=0,sp=60}=o,ce=eg(99,dc,25,35,99,60,0),me=eg(99,dc-2,25,35,99,40,0);return mk(5,fb,[O(rs[0],0,ls[0],2,K,ce),O(rs[1],0,ls[1],4,K,me),O(rs[2],3,ls[2],2,K,eg(99,dc+3,25,35,99,50,0)),O(rs[3],0,ls[3],4,K,me),O(rs[4],-3,ls[4],2,K,eg(99,dc+15,30,40,99,0,0)),O(rs[5],0,ls[5],4,K,eg(99,dc+20,30,40,99,0,0))],[0,sp,vib,0])},
+ wind:(o={})=>{const{c=1,m=1,ml=70,a=60,r=60,br=0,vib=8,c2=0,l2=0,m2=1,ml2=0,dt=0,s=92}=o,ce=eg(a,60,99,r,99,s,s),me=eg(a+5,50,99,r,99,92,90),ops=[O(c,0,99,1,1,ce),O(m,0,ml,2,1,me),c2?O(c2,dt,l2,1,1,ce):OFF,ml2?O(m2,0,ml2,2,1,me):OFF];if(br)ops.push(O(c,0,br,0,1,eg(a+10,50,99,r,99,70,60)),O(9.7,0,90,0,0,E0));return mk(5,br?7:0,ops,[0,64,vib,0])},
+ lead:(o={})=>{const{fb=7,ml=80,dt=4,a=95,s=90,r=60,vib=10,m=1}=o,ce=eg(a,60,99,r,99,s,s);return mk(5,fb,[O(1,0,99,1,1,ce),O(m,0,ml,3,1,eg(a,55,99,r,99,90,85)),O(1,dt,90,1,1,ce),O(m,0,ml-6,3,1,eg(a,55,99,r,99,90,85)),O(.5,0,80,1,1,ce),O(1,0,85,2,1,E0)],[0,66,vib,0])},
+ voice:(o={})=>{const{a=50,vib=14,fs=[1,3,6],cls=[99,80,72],mls=[56,50,46],r=50,sp=64}=o,ce=eg(a,50,99,r,99,95,95);return mk(5,0,[O(fs[0],0,cls[0],0,1,ce),O(1,0,mls[0],0,1,ce),O(fs[1],2,cls[1],0,1,ce),O(1,0,mls[1],0,1,ce),O(fs[2],-2,cls[2],0,1,ce),O(1,0,mls[2],0,1,ce)],[0,sp,vib,0])},
+ combo:(o={})=>{const{a=50,sb=66,ch=[3.5,72,30],vib=10}=o,ce=eg(a,50,99,45,99,95,95);return mk(5,0,[O(1,-3,95,0,1,ce),O(1,0,sb,0,1,ce),O(1,3,95,0,1,ce),O(2,0,sb-6,0,1,ce),O(1,0,90,3,1,eg(99,ch[2],25,40,99,0,0)),O(ch[0],0,ch[1],5,1,eg(99,ch[2]-2,25,40,99,0,0))],[0,64,vib,0])},
+ noise:(o={})=>{const{c=1,cl=99,a=99,d=50,s=0,r=50,m=9.7,ml=99,c2=.5,l2=0,m2=.71,ml2=80,lfo,peg}=o;return mk(5,7,[O(c2,0,l2,0,0,eg(a,d,40,r,99,s,s)),O(m2,0,ml2,0,0,E0),OFF,OFF,O(c,0,cl,0,0,eg(a,d,40,r,99,s,s)),O(m,0,ml,0,0,E0)],lfo,peg)}
+};
+const ROM={
+'1A':[['BRASS 1','brass',RC.brass()],['BRASS 2','brass',RC.brass({a:70,b:86,br:4,d:5})],['BRASS 3','brass',RC.brass({a:60,b:70,s:94,vib:3,fb:5})],['STRINGS 1','strings',RC.strings({b:74,bl:76})],['STRINGS 2','strings',RC.strings({a:48,d:5,oct:1})],['STRINGS 3','strings',RC.strings({a:42,b:66,d:6,oct:1,vib:14,r:40})],['ORCHESTRA','strings',RC.strings({a:50,b:78,oct:1,bl:80,fb:7})],['PIANO 1','piano',RC.piano()],
+ ['PIANO 2','piano',RC.piano({br:78,hd:1,dc:34})],['PIANO 3','piano',RC.piano({dt:5,dc:32,br:70})],['E.PIANO 1','ep',RC.ep()],['GUITAR 1','pluck',RC.pluck({m:3,ml:76,dc:42,md:55,ml2:66,fb:5})],['GUITAR 2','pluck',RC.pluck({m:1,ml:88,dc:45,md:70,fb:7,ml2:78})],['SYN-LEAD 1','lead',RC.lead()],['BASS 1','bass',RC.bass()],['BASS 2','bass',RC.bass({m:1,ml:70,dc:35,ml2:50})],
+ ['E.ORGAN 1','organ',RC.organ({vib:8})],['PIPES 1','organ',RC.organ({rs:[.5,1,2,3,4,6],ls:[95,99,92,82,85,75],a:70,r:55})],['HARPSICH 1','pluck',RC.pluck({m:5,ml:82,dc:46,md:60,c2:2,m2:7,ml2:72,K:3})],['CLAV 1','pluck',RC.pluck({m:1,ml:90,dc:50,md:58,c2:3,ml2:75,fb:6})],['VIBE 1','mallet',RC.mallet({m:4,ml:66,dc:36,md:60,c2:1,l2:80,m2:4,ml2:50,tr:30})],['MARIMBA','mallet',RC.mallet()],['KOTO','pluck',RC.pluck({m:3,ml:80,dc:44,md:70,ml2:70,m2:5,vib:8})],['FLUTE 1','wind',RC.wind({br:72,ml:58,vib:10})],
+ ['ORCH-CHIME','combo',RC.combo()],['TUB BELLS','bell',RC.bell()],['STEEL DRUM','mallet',RC.mallet({m:2,ml:74,dc:40,md:58,c2:2,l2:80,m2:3,ml2:60})],['TIMPANI','mallet',RC.mallet({c:.5,m:1.41,ml:70,dc:30,md:50,c2:1,l2:60,m2:2.7,ml2:55,K:0})],['REFS WHISL','fx',X(RC.wind({c:4,ml:30,a:90,br:70}),[3,88,40,0])],['VOICE 1','voice',RC.voice()],['TRAIN','fx',RC.noise({cl:95,l2:85,lfo:[3,30,0,85]})],['TAKE OFF','fx',RC.noise({a:30,d:40,s:90,cl:95,l2:70,peg:[18,99,99,40,95,95,95,30]})]],
+'1B':[['PIANO 4','piano',RC.piano({dc:28,br:68,dt:1})],['PIANO 5','piano',RC.piano({dc:26,br:62})],['E.PIANO 2','ep',RC.ep({tl:62,bk:76,dc:28})],['E.PIANO 3','ep',RC.ep({t:3,tl:66,bk:80,bd:66,dc:32})],['E.PIANO 4','ep',RC.ep({tl:72,tr:28})],['PIANO 5THS','piano',RC.piano({c3:1.5})],['CELESTE','mallet',RC.mallet({m:4,ml:60,dc:42,md:55,c2:4,l2:70,m2:14,ml2:50})],['TOY PIANO','mallet',RC.mallet({m:7.07,ml:70,dc:44,md:60,c2:2.7,l2:75,m2:9,ml2:55})],
+ ['HARPSICH 2','pluck',RC.pluck({m:5,ml:84,dc:48,md:62,c2:2,m2:9,ml2:70,K:3,dt:3})],['HARPSICH 3','pluck',RC.pluck({m:7,ml:78,dc:46,md:60,m2:3,ml2:76,K:3})],['CLAV 2','pluck',RC.pluck({m:1,ml:86,dc:48,md:60,c2:2,ml2:74,fb:7})],['CLAV 3','pluck',RC.pluck({m:3,ml:82,dc:52,md:62,ml2:80,fb:6})],['E.ORGAN 2','organ',RC.organ({rs:[.5,1,2,4,6,8],ls:[90,99,84,82,80,82],vib:8})],['E.ORGAN 3','organ',RC.organ({rs:[.5,1,1.5,2,3,4],ls:[95,99,88,90,80,78],vib:12})],['E.ORGAN 4','organ',RC.organ({rs:[1,2,3,4,5,6],ls:[99,88,80,78,70,70],ck:1})],['E.ORGAN 5','organ',RC.organ({rs:[1,2,4,.5,3,1],ls:[90,85,75,70,70,95],fb:6,vib:20})],
+ ['PIPES 2','organ',RC.organ({rs:[1,2,4,8,3,6],ls:[99,90,86,80,70,70],a:65,r:50})],['PIPES 3','organ',RC.organ({rs:[.5,1,2,3,4,6],ls:[99,95,86,70,78,66],a:60,r:45})],['PIPES 4','organ',RC.organ({rs:[.5,1,1.5,2,4,8],ls:[99,92,80,85,80,74],a:68,r:52})],['CALIOPE','wind',RC.wind({br:82,ml:50,vib:22,a:80})],['ACCORDION','wind',RC.wind({ml:80,c2:1,l2:95,ml2:80,dt:7,a:80,vib:0})],['SITAR','pluck',RC.pluck({m:1,ml:90,dc:34,md:40,fb:7,c2:2.02,l2:70,m2:5,ml2:66,vib:6})],['GUITAR 3','pluck',RC.pluck({m:2,ml:74,dc:40,md:50,fb:4})],['GUITAR 4','pluck',RC.pluck({m:3,ml:70,dc:38,md:52,c2:2,ml2:62})],
+ ['GUITAR 5','pluck',RC.pluck({m:1,ml:80,dc:44,md:56,fb:6,dt:4})],['GUITAR 6','pluck',RC.pluck({m:4,ml:72,dc:42,md:58,m2:7,ml2:58})],['LUTE','pluck',RC.pluck({m:2,ml:70,dc:40,md:48,c2:2,ml2:60,K:3})],['BANJO','pluck',RC.pluck({m:5,ml:80,dc:34,md:44,c2:3,ml2:72,K:4})],['HARP 1','pluck',RC.pluck({m:1,ml:62,dc:36,md:50,c2:2,ml2:50,K:3})],['HARP 2','pluck',RC.pluck({m:2,ml:66,dc:34,md:46,c2:4,ml2:48,K:3})],['BASS 3','bass',RC.bass({m:1,ml:78,dc:40})],['BASS 4','bass',RC.bass({ml:86,dc:50,fb:6})]],
+'2A':[['PICCOLO','wind',RC.wind({c:2,ml:52,br:70,vib:12})],['FLUTE 2','wind',RC.wind({br:76,ml:62,vib:10})],['OBOE','wind',RC.wind({ml:82,c2:4,l2:78,ml2:66,a:66,vib:10})],['CLARINET','wind',RC.wind({m:2,ml:76,a:64,vib:6})],['SAX BC','wind',RC.wind({ml:84,br:72,c2:3,l2:70,ml2:60,vib:12,a:66})],['BASSOON','wind',RC.wind({c:.5,m:.5,ml:80,c2:2,l2:76,ml2:60,vib:6})],['STRINGS 4','strings',RC.strings({a:40,b:68,vib:14})],['STRINGS 5','strings',RC.strings({a:52,b:72,d:3,oct:1})],
+ ['STRINGS 6','strings',RC.strings({a:58,b:64,d:6,r:40})],['STRINGS 7','strings',RC.strings({a:46,b:78,d:2,vib:16})],['STRINGS 8','strings',RC.strings({a:60,b:60,oct:1,vib:10,r:35})],['BRASS 4','brass',RC.brass({a:74,b:84,d:4})],['BRASS 5','brass',RC.brass({a:68,b:78,s:90,vib:8})],['BRASS 6 BC','brass',RC.brass({a:66,b:80,vib:10})],['BRASS 7','brass',RC.brass({a:76,b:88,br:6,d:6})],['BRASS 8','brass',RC.brass({a:70,b:76,m2:2})],
+ ['RECORDER','wind',RC.wind({ml:46,br:66,vib:6,a:70})],['HARMONICA1','wind',RC.wind({ml:86,c2:2,l2:84,ml2:72,a:72,vib:16})],['HRMNCA2 BC','wind',RC.wind({ml:80,c2:3,l2:80,ml2:70,a:70,vib:12})],['VOICE 2','voice',RC.voice({fs:[1,2,5],a:54})],['VOICE 3','voice',RC.voice({fs:[1,4,7],mls:[60,54,50],vib:16})],['GLOKENSPL','mallet',RC.mallet({c:2,m:8,ml:58,dc:38,md:52,c2:5.4,l2:66,ml2:40})],['VIBE 2','mallet',RC.mallet({m:4,ml:60,dc:34,md:56,c2:1,l2:80,m2:4,ml2:46,tr:40})],['XYLOPHONE','mallet',RC.mallet({m:3.5,ml:70,dc:58,md:80,c2:3,l2:72,ml2:55})],
+ ['CHIMES','bell',RC.bell({rs:[1,3.5,2,4.2,5.4,2.76],dc:32})],['GONG 1','bell',RC.bell({rs:[.5,1.41,1,2.83,1.73,3.6],ls:[99,80,90,76,80,70],dc:18,fb:5})],['GONG 2','bell',RC.bell({rs:[.5,1.19,.71,2.38,1.5,3.1],ls:[99,78,90,74,80,68],dc:20,fb:4})],['BELLS','bell',RC.bell({rs:[1,2.8,2,5.6,3,7.1],dc:28})],['COW BELL','mallet',RC.mallet({m:1.48,ml:70,dc:56,md:70,c2:1.48,l2:85,m2:2.1,ml2:66,K:0})],['BLOCK','mallet',RC.mallet({m:2.3,ml:68,dc:62,md:80,c2:3.1,l2:85,K:0})],['FLEXATONE','mallet',RC.mallet({m:2,ml:40,dc:30,md:40,c2:2,l2:0,ml2:0,vib:50})],['LOG DRUM','mallet',RC.mallet({m:1.6,ml:60,dc:56,md:70,c2:2.6,l2:60,ml2:50,K:0})]],
+'2B':[['SYN-LEAD 2','lead',RC.lead({fb:6,ml:76})],['SYN-LEAD 3','lead',RC.lead({ml:84,vib:16})],['SYN-LEAD 4','lead',RC.lead({fb:5,ml:70,dt:7})],['SYN-LEAD 5','lead',RC.lead({ml:88,dt:2,a:90})],['SYN-CLAV 1','pluck',RC.pluck({m:1,ml:88,dc:52,md:56,fb:7,ml2:80})],['SYN-CLAV 2','pluck',RC.pluck({m:2,ml:86,dc:50,md:54,fb:7,ml2:84})],['SYN-CLAV 3','pluck',RC.pluck({m:.5,ml:84,dc:48,md:52,fb:6,c2:2,ml2:78})],['SYN-PIANO','ep',RC.ep({t:5,tl:64,bk:80,bd:72,dc:30})],
+ ['SYNBRASS 1','brass',RC.brass({a:80,b:86,d:6,vib:0,s:92})],['SYNBRASS 2','brass',RC.brass({a:84,b:90,d:7,br:6,s:90})],['SYNORGAN 1','organ',RC.organ({rs:[1,2,3,4,6,8],ls:[99,92,84,78,70,66],fb:5,vib:14})],['SYNORGAN 2','organ',RC.organ({rs:[.5,1,2,3,5,8],ls:[90,99,85,80,74,70],ck:1})],['SYN-VOX','voice',RC.voice({vib:18,a:40})],['SYN-ORCH','strings',RC.strings({a:56,b:80,oct:1,bl:82,fb:7})],['SYN-BASS 1','bass',RC.bass({m:1,ml:88,fb:7,dc:40})],['SYN-BASS 2','bass',RC.bass({ml:92,fb:7,dc:46})],
+ ['HARP-FLUTE','combo',RC.combo({a:60,sb:56,ch:[2,66,32]})],['BELL-FLUTE','combo',RC.combo({a:62,sb:52,ch:[3.5,72,26],vib:8})],['E.P-BRS BC','combo',RC.combo({a:68,sb:80,ch:[14,66,30],vib:6})],['T.BL-EXPA','bell',RC.bell({dc:20,vib:6})],['CHIME-STRG','combo',RC.combo({a:48,sb:68,ch:[3.5,76,28]})],['B.DRM-SNAR','perc',RC.noise({cl:90,d:60,r:60,l2:99,m2:1,ml2:60})],['SHIMMER','fx',RC.bell({rs:[1,7,2,9,3,13],dc:22,vib:22,sp:80})],['EVOLUTION','fx',mk(5,6,[O(1,0,99,0,1,eg(40,30,99,40,99,90,90)),O(1,0,90,0,1,eg(10,20,99,40,99,40,80)),O(1,4,95,0,1,eg(40,30,99,40,99,90,90)),O(3,0,85,0,1,eg(8,15,99,40,30,99,70))],[0,30,10,20])],
+ ['WATER GDN','fx',RC.bell({rs:[1,3.5,2,7,4,11],dc:26,vib:30,sp:85})],['WASP STING','fx',X(RC.lead({ml:90,a:99}),[2,92,28,0],[99,60,99,40,99,58,55,50])],['LASER GUN','fx',X(RC.lead({fb:6,ml:70,a:99,s:0}),null,[60,99,99,99,10,10,10,99])],['DESCENT','fx',X(RC.lead({fb:5,ml:76}),null,[25,99,99,99,30,30,30,80])],['OCTAVE WAR','fx',X(RC.lead({ml:82}),[3,52,99,0])],['GRAND PRIX','fx',X(RC.lead({ml:88,vib:0}),[1,90,10,0],[28,40,99,60,72,66,66,40])],['ST.HELENS','fx',RC.noise({c:.5,cl:95,a:60,d:25,s:70,r:30,l2:90,lfo:[0,20,0,60],peg:[30,99,99,99,35,35,35,50]})],['EXPLOSION','fx',RC.noise({d:30,r:30,l2:99,peg:[30,99,99,99,30,30,30,70]})]]
+};
+const FAM={
+ brass:'Blechbläser: Ein Modulator mit Feedback bringt die sägezahnartige Schärfe, ein zweiter steigt beim Anschlag an. So wird der Ton wie bei echtem Blech beim Einsetzen heller.',
+ strings:'Streicher: mehrere leicht gegeneinander verstimmte Träger für den Ensembleklang, langsamer Einsatz und Vibrato vom LFO.',
+ ep:'E-Piano: drei Operator-Paare. Eines mit hohem Frequenzverhältnis macht den glockigen Anschlag der Metallzungen, die anderen den warmen Körper. Weiter vorne auf der Taste angeschlagen klingt es heller.',
+ piano:'Klavier: Die Modulatoren klingen schneller ab als die Träger, dadurch wird der Ton nach dem Anschlag dunkler. Ein hoher Modulator ahmt das Hammergeräusch nach.',
+ organ:'Orgel: Algorithmus 32, alle sechs Operatoren sind Träger und wirken wie Register oder Zugriegel in verschiedenen Fußlagen. Das ist eher additive Synthese als FM.',
+ pluck:'Gezupfte und angerissene Saiten: Ein schnell abfallender Modulator macht den hellen Anschlag, danach wird der Klang weicher.',
+ bass:'Bass: tiefe Lage, dazu ein kurz abklingender Modulator für den knackigen Anschlag.',
+ mallet:'Stabspiele und Schlaginstrumente: Ein Modulator mit sehr kurzer Hüllkurve erzeugt den Schlag, krumme Frequenzverhältnisse den hölzernen oder metallischen Charakter.',
+ bell:'Glocken und Gongs: Krumme Frequenzverhältnisse wie 3,5 erzeugen unharmonische Obertöne, die lange ausklingen.',
+ wind:'Holzbläser: ein Träger mit wenig Modulation für den Grundton, dazu oft ein verrauschter Operator mit Feedback als Atemgeräusch.',
+ lead:'Synthesizer-Solostimme: Feedback und kräftige Modulation ergeben einen hellen, sägezahnartigen Klang.',
+ voice:'Stimme: Träger auf verschiedenen Obertönen bilden die Formanten nach, also die Resonanzen von Mund und Rachen. Dazu ein langsamer Einsatz und Vibrato.',
+ combo:'Kombination: Zwei Operator-Paare bilden einen gehaltenen Klang, das dritte Paar setzt einen glockigen oder gezupften Anschlag darüber.',
+ perc:'Schlagzeug: Der DX7 hat keinen Rauschgenerator. Das Rauschen der Snare entsteht durch einen Operator mit starkem Feedback, ein tiefer Träger macht den Bassdrum-Schlag.',
+ fx:'Geräusch und Effekt: Tonhöhen-Hüllkurve, LFO oder ein Operator mit starkem Feedback erzeugen Klänge jenseits der Musikinstrumente. Rauschen entsteht beim DX7 nur auf diese Weise.'
+};
+const INIT=mk(1,0,[O(1,0,99,0,0,E0),O(1,0,0,0,0,E0)]);
+function dxPatch(p){const o={dAlg:(p.alg-1)/31,dFb:p.fb/7,dLw:p.lfo[0],dLs:p.lfo[1]/99,dLp:p.lfo[2]/99,dLa:p.lfo[3]/99},pg=p.peg||[99,99,99,99,50,50,50,50];
+ [1,2,3,4].forEach(j=>{o['dPr'+j]=pg[j-1]/99;o['dPl'+j]=pg[j+3]/99});
+ p.ops.forEach((a,j)=>{const i=j+1;DK.forEach((k,m)=>{const n=P['d'+i+k].n;o['d'+i+k]=(k==='D'?a[m]+7:a[m])/(n-1)});o['d'+i+'on']=1});return o}
+const DXI=dxPatch(INIT),PRD={'Grundklang':INIT},PDD={};
+
+/* Speicher-Oberfläche */
+let lastCart='1',mSrc='I',mBk='A',dCur=null,v83m='play',dView='mem',dFirst=1,storeMode=false,curName='INIT VOICE',curFam='own';
+const factoryInt=()=>ROM['1A'].map(x=>[x[0],x[1],x[2],null]);
+let INT=factoryInt();try{const j=JSON.parse(localStorage.getItem('sw-dxint'));if(Array.isArray(j)&&j.length===32)INT=j.map((x,i)=>x?[x[0],x[1],null,x[3]]:INT[i])}catch(e){}
+const saveInt=()=>{try{localStorage.setItem('sw-dxint',JSON.stringify(INT.map(x=>x[3]?[x[0],x[1],null,x[3]]:null)))}catch(e){}};
+const memList=()=>mSrc==='I'?INT:ROM[mSrc+mBk];
+FAM.own='Eigener Klang, im internen Speicher abgelegt.';
+function dxState(){const o={};for(const k in P)if(P[k].x==='d'&&k!=='d83'&&k!=='dVol')o[k]=V[k];return o}
+function info(t,x,tr){if(tour>=0)return;$('#iT').textContent=t;$('#iX').textContent=x;$('#iTry').innerHTML=tr?'<strong>Hinweis</strong>':'';if(tr)$('#iTry').append(tr)}
+function setStore(on){storeMode=on;if(on){mSrc='I';info('Speichern: Platz wählen','Tippe auf einen der 32 internen Plätze. Der Klang „'+curName+'“ wird dort abgelegt und ersetzt, was vorher auf dem Platz lag.','„Abbrechen“ oder jeder andere Knopf beendet das Speichern, ohne etwas zu verändern.')}else info('Speichern abgebrochen','Es wurde nichts verändert.','');memRender()}
+const noStore=()=>{if(storeMode){storeMode=false;info('Speichern abgebrochen','Es wurde nichts verändert.','')}};
+function storeTo(i){INT[i]=[curName,curFam,null,dxState()];saveInt();storeMode=false;mSrc='I';dCur=ck('I','A',i);memRender();info('Gespeichert: Intern '+(i+1),'„'+curName+'“ liegt jetzt auf dem internen Platz '+(i+1)+'. Er bleibt auf diesem iPad erhalten, auch nach dem Schließen der App.','Wie am Original: Die ROM-Karten lassen sich nicht beschreiben, nur die internen Speicher.')}
+const ck=(s,b,i)=>s+(s==='I'?'':b)+':'+i;
+const bankName=()=>mSrc==='I'?'Intern':`ROM ${mSrc} · Bank ${mBk}`;
+function setDView(v){noStore();dView=v;v83m=v==='mem'?'play':'edit';$('#dpanel').classList.toggle('vmem',v==='mem');$$('#dvSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='edit'){drawDiag();drawEG()}memRender()}
+function memRender(){
+ $$('#memSrc button').forEach(b=>b.classList.toggle('on',b.dataset.src===mSrc));
+ $$('#memBank button').forEach(b=>{b.classList.toggle('on',b.dataset.bk===mBk);b.disabled=mSrc==='I'});
+ $('#memG').innerHTML=memList().map((v,i)=>`<button data-i="${i}" class="${dCur===ck(mSrc,mBk,i)?'on':''}"><b>${i+1}</b>${v[0]}</button>`).join('');
+ $$('#s83 button').forEach(b=>b.classList.toggle('on',(b.dataset.s==='I')===(mSrc==='I')));
+ $$('#c83 button').forEach(b=>b.classList.toggle('on',b.dataset.cart===(mSrc==='I'?'-':mSrc)));
+ $$('#k83 button').forEach(b=>b.classList.toggle('on',b.dataset.bk===mBk));
+ $('#memG').classList.toggle('store',storeMode);$('#memStore').setAttribute('aria-pressed',storeMode);$('#memStore').style.background=storeMode?'var(--accent)':'';$('#memStore').style.color=storeMode?'#fff':'';$('#memStore').textContent=storeMode?'Abbrechen':'Speichern';$('#st83').setAttribute('aria-pressed',storeMode);$('#st83').textContent=storeMode?'ABBRECHEN':'STORE';$('#memFac').style.display=mSrc==='I'?'':'none';
+ $('#dpanel').classList.toggle('p83',v83m==='play');b83Render();lcd();
+}
+function loadVoice(i,quiet){
+ if(storeMode){storeTo(i);return}
+ const v=memList()[i];loadVals({...(v[3]||dxPatch(v[2])),d83:V.d83});renderOp(dSel);dCur=ck(mSrc,mBk,i);curName=v[0];curFam=v[1];memRender();
+ if(!quiet)info(`${bankName()} ${i+1} · ${v[0]}`,FAM[v[1]]||'',v[3]?'Ein im internen Speicher abgelegter Klang.':'Eigene Annäherung an den Werksklang, keine Originaldaten. Tippe oben auf „Bearbeiten“, um zu sehen, wie er gebaut ist.')
+}
+$('#memSrc').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(b){noStore();mSrc=b.dataset.src;memRender()}});
+$('#memBank').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(b&&mSrc!=='I'){noStore();mBk=b.dataset.bk;memRender()}});
+$('#memG').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){init();loadVoice(+b.dataset.i)}});
+$('#memInit').onclick=()=>{noStore();loadVals({...DXI,d83:V.d83});renderOp(1);dCur=null;curName='INIT VOICE';curFam='own';setDView('edit');info('Neuer Klang (INIT VOICE)','Wie die Grundeinstellung des Originals: Nur Operator 1 klingt, ein reiner Sinuston. Der Startpunkt für eigene FM-Klänge.','Wenn er dir gefällt: „Klänge“ und dann „Speichern“.')};
+$('#memStore').onclick=()=>setStore(!storeMode);
+$('#st83').onclick=()=>{setStore(!storeMode);v83m='play';memRender()};
+$('#memFac').onclick=()=>{noStore();const b=$('#memFac');if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Wirklich? Eigene Klänge gehen verloren';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('warn');b.textContent='Werksklänge laden'},3500);return}
+ b.classList.remove('warn');b.textContent='Werksklänge laden';INT=factoryInt();saveInt();dCur=null;memRender();info('Werksklänge geladen','Die 32 internen Speicher enthalten wieder die Master Group, wie bei Auslieferung. Am Original lud man sie dafür von der ROM-Karte.','')};
+$('#dvSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setDView(b.dataset.v)});
+$('#y83').onclick=()=>{init();noStore();set('d83',V.d83?0:1);memRender()};
+
+$('#s83').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;noStore();mSrc=b.dataset.s==='I'?'I':(lastCart||'1');setDView('mem')});
+$('#c83').addEventListener('click',e=>{const b=e.target.closest('[data-cart]');if(b){noStore();mSrc=lastCart=b.dataset.cart;setDView('mem')}});
+$('#k83').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(b){noStore();mBk=b.dataset.bk;memRender()}});
+
+const TDX=[
+ {t:'kbd',p:DXI,op:1,h:['Yamaha DX7','1983 kam der DX7 heraus und wurde einer der meistverkauften Synthesizer. Er erzeugt Klang nach einem ganz anderen Prinzip als der Minimoog: Frequenzmodulation, kurz FM. Und er spielt bis zu 16 Töne gleichzeitig.','Spiel Akkorde mit mehreren Fingern. Gerade klingt nur ein einzelner Sinuston.']},
+ {t:'ddiag',h:['Sechs Operatoren','Ein Operator ist ein Sinusgenerator mit eigener Hüllkurve. Die unteren Kästchen sind Träger: Sie sind zu hören. Die oberen sind Modulatoren: Sie sind nicht selbst zu hören, sondern verändern die Frequenz des Operators darunter.','Tippe auf ein Kästchen, um diesen Operator rechts daneben einzustellen.']},
+ {t:'d2L',op:2,p:{d2L:0,d2R:1/31},h:['Modulation erzeugt Obertöne','Operator 2 moduliert Operator 1. Sein Pegel bestimmt, wie stark: Je höher, desto mehr Obertöne entstehen und desto heller wird der Klang. Fachwort: Modulationsindex.','Halte eine Taste und dreh den Pegel von Operator 2 langsam hoch.']},
+ {t:'d2R d2F',op:2,p:{d2L:75/99},h:['Frequenzverhältnis','Das Verhältnis legt fest, wie schnell der Modulator im Vergleich zum Träger schwingt. Ganzzahlige Verhältnisse wie 1, 2 oder 3 klingen harmonisch. Krumme Verhältnisse wie 3,5 klingen glockig und metallisch.','Dreh „Verhältnis“ auf 3 und dann „Fein“ auf etwa 50: Aus dem Ton wird eine Glocke.']},
+ {t:'dEG',op:2,p:{d2r1:1,d2r2:45/99,d2r3:30/99,d2r4:60/99,d2l1:1,d2l2:40/99,d2l3:20/99,d2l4:0},h:['Hüllkurve des Modulators','Jeder Operator hat eine eigene Hüllkurve aus vier Raten (Geschwindigkeiten) und vier Pegeln. Fällt die Hüllkurve eines Modulators schnell ab, wird der Klang nach dem Anschlag dunkler, wie bei Klavier oder Glocke.','Spiel einzelne Töne und verändere „Rate 2“ von Operator 2.']},
+ {t:'dAlg ddiag',h:['Algorithmen','Ein Algorithmus legt fest, welcher Operator welchen moduliert. Der DX7 kennt 32 solcher Schaltungen, das Schaubild zeigt die aktuelle.','Dreh am Algorithmus und beobachte das Schaubild.']},
+ {t:'dFb',op:6,p:{dAlg:1,d1L:0,d2L:0,d6L:1,dFb:0},h:['Feedback','Jetzt klingt nur Operator 6. Mit Feedback moduliert er sich selbst, im Schaubild als Schleife zu sehen. Aus dem Sinus wird nach und nach eine sägezahnähnliche Welle, der Klang wird rauer.','Feedback langsam von 0 auf 7 drehen und dabei einen Ton halten.']},
+ {t:'kbd',p:dxPatch(ROM['1A'][10][2]),op:6,h:['Anschlag','Der DX7 reagiert darauf, wie fest man eine Taste anschlägt. Auf dem iPad zählt dafür die Stelle, an der du die Taste triffst: weiter vorne lauter und heller, weiter hinten leiser und weicher. Mit dem Pencil zählt der Druck.','Gerade ist das E-Piano eingestellt. Spiel dieselbe Taste vorne und hinten an.']},
+ {t:'dlfo modw',h:['LFO, Mod-Rad und Tonhöhen-Hüllkurve','Ein langsamer Zusatzoszillator, der LFO, kann die Tonhöhe (Vibrato) oder die Lautstärke (Tremolo) bewegen. Das Mod-Rad fügt Vibrato hinzu. Die Tonhöhen-Hüllkurve verbiegt die Tonhöhe bei jedem Anschlag, das nutzen viele Effektklänge.','Halte einen Akkord und schieb das Mod-Rad hoch.']},
+ {t:'d83',h:['Bedienung wie 1983','Der Knopf „1983“ oben schaltet auf die Bedienung von damals: ein kleines Display, nummerierte Tasten ohne Beschriftung und ein einziger Schieber für alle Werte. Den Namen eines Klangs liest man nur im Display. „Klänge“ und „Bearbeiten“ wechseln auch dort zwischen Abrufen und Einstellen.','„1983“ einschalten, eine Nummer drücken, dann auf „Bearbeiten“ und versuchen, den Pegel von Operator 2 zu ändern. Ein zweiter Tipp auf „1983“ kehrt zurück.']},
+ {t:'dmem',view:'mem',h:['Die Werksklänge','Der DX7 hatte 32 interne Speicher und wurde mit zwei ROM-Steckkarten mit je 64 Klängen geliefert. Hier sind alle 128 mit einem Tipp abrufbar, als Annäherungen mit eigenen Einstellungen.','Tippe „E.PIANO 1“ an (Intern, Nr. 11) und dann auf „Bearbeiten“: Wie ist er gebaut?']}
+];
+
+/* ---------- Instrument wechseln ---------- */
+function allOff(){dxAllOff();held.length=0;ptr.clear();if(A)gateOff();mark();qT.clear();qExt.length=0;qInt=null;qHi=null;rib.classList.remove('on');qAmp();if(Q)Q.vib.offset.setTargetAtTime(0,ctx.currentTime,.01)}
+function setInst(m){
+ if(tour>=0)endTour(true);allOff();isQ=m==='q';isD=m==='d';document.body.classList.toggle('ondes',isQ);document.body.classList.toggle('dx',isD);
+ (isQ?$('#qplay'):$('#kbd')).prepend($('#info'));
+ $('#iName').textContent=isQ?'Ondes Martenot':isD?'DX7':'Minimoog';
+ presets();apply('vol');apply('qVol');apply('dVol');updWheel('modw');
+ if(isQ)qBuild();else buildKeys();if(isD){renderOp(dSel);applyD('d83');if(dFirst){dFirst=0;mSrc='I';loadVoice(0,1)}setDView(dView);memRender()}showHelp(isQ?'qwelcome':isD?'dwelcome':'kbd');
+}
+$('#back').onclick=()=>{storeMode=false;if(tour>=0)endTour(true);allOff();$('#start').classList.remove('off')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)allOff()});
+setInst('s');
+$$('.pick').forEach(b=>b.onclick=()=>{init();setInst(b.dataset.pick);$('#start').classList.add('off')});
+updAll();
+}
+</script>
+<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
+</body>
+</html>
